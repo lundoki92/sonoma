@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { Outlet, useParams } from "react-router";
 import Header from "../components/common/Header";
 import BottomNav from "../components/common/BottomNav";
@@ -6,7 +6,7 @@ import "./PartyLayout.css";
 
 export default function PartyLayout() {
   const { id: playlistId } = useParams();
-  const [partyName, setPartyName] = useState("Lovelace Night");
+  const [partyName] = useState("Lovelace Night");
   const [userPseudo, setUserPseudo] = useState("Zoé");
 
   useEffect(() => {
