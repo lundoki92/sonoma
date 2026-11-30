@@ -1,12 +1,5 @@
-
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
-import {
-  describe,
-  test,
-  expect,
-  beforeEach,
-  vi,
-} from "vitest";
+import { describe, test, expect, beforeEach, vi } from "vitest";
 
 import { Login } from "../pages/Login";
 
@@ -92,20 +85,21 @@ describe("Login", () => {
   test("should display the login form", () => {
     render(<Login />);
 
-    expect(screen.getByText("Se connecter")).toBeInTheDocument();
     expect(
-      screen.getByText("Retrouve tes soirées et la playlist en cours.")
+      screen.getByRole("heading", { name: "Se connecter" }),
+    ).toBeInTheDocument();
+
+    expect(
+      screen.getByText("Retrouve tes soirées et la playlist en cours."),
     ).toBeInTheDocument();
 
     expect(screen.getByLabelText("Email")).toBeInTheDocument();
     expect(screen.getByLabelText("Mot de passe")).toBeInTheDocument();
 
-    expect(
-      screen.getByRole("button", { name: "Se connecter" })
-    ).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Se connecter" })).toBeDisabled();
 
     expect(
-      screen.getByRole("link", { name: "Créer un compte" })
+      screen.getByRole("link", { name: "Créer un compte" }),
     ).toHaveAttribute("href", "/register");
   });
 
@@ -133,7 +127,7 @@ describe("Login", () => {
     render(<Login />);
 
     expect(screen.getByRole("status")).toHaveTextContent(
-      "Compte créé : tu peux te connecter."
+      "Compte créé : tu peux te connecter.",
     );
   });
 
@@ -147,9 +141,7 @@ describe("Login", () => {
     render(<Login />);
     fillForm();
 
-    expect(
-      screen.getByRole("button", { name: "Se connecter" })
-    ).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Se connecter" })).toBeEnabled();
   });
 
   test("should call login with the form data", async () => {
@@ -220,12 +212,10 @@ describe("Login", () => {
     fireEvent.click(screen.getByRole("button", { name: "Se connecter" }));
 
     expect(await screen.findByText("Email invalide.")).toBeInTheDocument();
-    expect(
-      screen.getByText("Mot de passe incorrect.")
-    ).toBeInTheDocument();
+    expect(screen.getByText("Mot de passe incorrect.")).toBeInTheDocument();
 
     expect(
-      screen.getByText("Email ou mot de passe non valide.")
+      screen.getByText("Email ou mot de passe non valide."),
     ).toBeInTheDocument();
 
     expect(mocks.navigate).not.toHaveBeenCalled();
@@ -253,7 +243,7 @@ describe("Login", () => {
     mocks.login.mockReturnValueOnce(
       new Promise((resolve) => {
         resolveRequest = resolve;
-      })
+      }),
     );
 
     render(<Login />);
@@ -262,7 +252,7 @@ describe("Login", () => {
     fireEvent.click(screen.getByRole("button", { name: "Se connecter" }));
 
     expect(
-      await screen.findByRole("button", { name: "Connexion…" })
+      await screen.findByRole("button", { name: "Connexion…" }),
     ).toBeDisabled();
 
     resolveRequest();
@@ -278,7 +268,7 @@ describe("Login", () => {
     mocks.login.mockReturnValueOnce(
       new Promise((resolve) => {
         resolveRequest = resolve;
-      })
+      }),
     );
 
     render(<Login />);
