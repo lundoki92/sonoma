@@ -8,6 +8,7 @@
     "dev": "node --watch --env-file=.env server/server.js",
     "test": "NODE_OPTIONS=--experimental-vm-modules jest",
     "test:watch": "jest --watch",
+    "lint": "eslint .",
     "db:up": "docker compose --env-file .env -f ../docker-compose.yml up -d",
     "db:down": "docker compose --env-file .env -f ../docker-compose.yml down",
     "db:wipe": "docker compose --env-file .env -f ../docker-compose.yml down -v && docker compose --env-file .env -f ../docker-compose.yml up -d",
@@ -30,6 +31,8 @@
     "pg": "^8.23.1"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.16.0",
     "jest": "^30.5.2",
     "nodemon": "^3.1.14"
   }
