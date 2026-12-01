@@ -1,4 +1,4 @@
-import {request} from 'supertest';
+import request from 'supertest';
 import { describe, it, expect, beforeEach } from '@jest/globals'; 
 import * as app from '../../server/index.js'
 
