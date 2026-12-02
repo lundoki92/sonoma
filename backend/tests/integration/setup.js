@@ -1,4 +1,4 @@
-import { beforeEach, afterAll } from 'vitest';
+import { beforeEach, afterAll } from "@jest/globals";
 import { db } from '../../server/db.js';
 
 // Chaque test part d'une base vide
