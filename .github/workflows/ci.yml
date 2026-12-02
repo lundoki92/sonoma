@@ -63,7 +63,7 @@ jobs:
       DB_PORT: 5432
       DB_USER: sonoma
       DB_PASSWORD: sonoma_test_password
-      DB_DATABASE: sonoma_test
+      DB_DATABASE: ${{ secrets.DB_DATABSE }}
       JWT_SECRET: test_secret_for_ci
       PORT: 3000
 
