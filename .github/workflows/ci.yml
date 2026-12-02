@@ -43,6 +43,30 @@ jobs:
     name: Backend - Node.js
     runs-on: ubuntu-latest
 
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: sonoma
+          POSTGRES_PASSWORD: sonoma_test_password
+          POSTGRES_DB: sonoma_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U sonoma -d sonoma_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      DB_HOST: localhost
+      DB_PORT: 5432
+      DB_USER: sonoma
+      DB_PASSWORD: sonoma_test_password
+      DB_DATABASE: sonoma_test
+      JWT_SECRET: test_secret_for_ci
+      PORT: 3000
+
     steps:
       - name: Récupérer le code
         uses: actions/checkout@v4
@@ -54,10 +78,25 @@ jobs:
           cache: 'npm'
           cache-dependency-path: backend/package-lock.json
 
+      - name: Installer PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+
       - name: Installer les dépendances
         working-directory: backend
         run: npm ci
 
+      - name: Exécuter les migrations
+        working-directory: backend
+        run: |
+          PGPASSWORD="$DB_PASSWORD" psql \
+            -h "$DB_HOST" \
+            -p "$DB_PORT" \
+            -U "$DB_USER" \
+            -d "$DB_DATABASE" \
+            -f db/migration_up.sql
+
       - name: Tests
         working-directory: backend
-        run: npm test
+        run: npm test -- --runInBand
