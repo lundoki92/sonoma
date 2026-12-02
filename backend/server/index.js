@@ -46,7 +46,7 @@ app.use("/api/invite", inviteRoute);
 app.use("/api/playlists", voteRoute);
 
 // Start the Express server on the configured port.
-app.listen(process.env.PORT);
+// app.listen(process.env.PORT);
 
 app.use('/api/auth', authRouter);
 
