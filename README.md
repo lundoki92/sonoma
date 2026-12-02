@@ -5,6 +5,7 @@ Un hôte crée une soirée, partage un lien d'invitation, et ses invités propos
 
 Projet réalisé à Ada Tech School.
 
+[![CI](https://github.com/lundoki92/sonoma/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/lundoki92/sonoma/actions/workflows/ci.yml)
 ---
 
 ## Sommaire
