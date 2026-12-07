@@ -1,5 +1,5 @@
 import {
-  getInvitePlaylistService, getInviteTracksService, addInviteTrackService, joinPlaylistService,
+  getInvitePlaylistService, getInviteTracksService, addInviteTrackService, joinPlaylistService, submitInviteTrackToVotingService,
 } from "../services/inviteService.js";
 
 const UUID_REGEX =
@@ -101,5 +101,34 @@ export async function joinPlaylistController(req, res) {
     return res.status(201).json(guest);
   } catch (error) {
     return handleError(error, res, "Failed to join playlist");
+  }
+}
+
+// Handle the submission of one of the guest's tracks to voting.
+export async function submitInviteTrackToVotingController(req, res) {
+  try {
+    const { code, trackId } = req.params;
+
+    if (!UUID_REGEX.test(code)) {
+      return res.status(404).json({
+        error: "Playlist not found",
+      });
+    }
+
+    if (!/^\d+$/.test(trackId)) {
+      return res.status(400).json({
+        error: "Invalid track ID",
+      });
+    }
+
+    const track = await submitInviteTrackToVotingService(
+      code,
+      req.guest.id,
+      trackId,
+    );
+
+    return res.status(200).json(track);
+  } catch (error) {
+    return handleError(error, res, "Failed to submit track to voting");
   }
 }

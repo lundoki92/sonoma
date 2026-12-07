@@ -4,6 +4,7 @@ import { createGuestModel } from "../models/inviteModel.js";
 import {
   getGuestTracksByPlaylistModel,
   addTrackToPlaylistModel,
+  submitTrackToVotingModel,
 } from "../models/trackModel.js";
 
 // Find the playlist behind an invite code, or throw a 404.
@@ -59,4 +60,33 @@ export async function joinPlaylistService(code, guestName) {
     guestToken,
   );
   return { guest, guestToken };
+}
+
+// Submit one of the guest's own proposed tracks to voting.
+export async function submitInviteTrackToVotingService(
+  code,
+  guestId,
+  trackId,
+) {
+  const playlist = await findPlaylistOrThrow(code);
+
+  if (playlist.status !== "active") {
+    const error = new Error("Tracks can only be submitted to an active playlist");
+    error.statusCode = 400;
+    throw error;
+  }
+
+  const track = await submitTrackToVotingModel(
+    playlist.id,
+    trackId,
+    guestId,
+  );
+
+  if (!track) {
+    const error = new Error("Track not found or not eligible for submission");
+    error.statusCode = 404;
+    throw error;
+  }
+
+  return track;
 }

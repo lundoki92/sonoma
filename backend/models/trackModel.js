@@ -101,3 +101,25 @@ export async function addTrackToPlaylistModel(
   // Return the newly inserted track.
   return result.rows[0];
 }
+
+// Submit a participant's own proposed track to voting.
+export async function submitTrackToVotingModel(
+  playlistId,
+  trackId,
+  guestId = null,
+) {
+  const result = await pool.query(
+    `
+      UPDATE tracks
+      SET status = 'voting'
+      WHERE id = $1
+        AND playlist_id = $2
+        AND guest_id IS NOT DISTINCT FROM $3
+        AND status = 'proposed'
+      RETURNING *;
+    `,
+    [trackId, playlistId, guestId]
+  );
+
+  return result.rows[0] ?? null;
+}

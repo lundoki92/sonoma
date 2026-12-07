@@ -1,6 +1,6 @@
 import express from "express";
 import { guestAuth } from "../middlewares/guestAuth.js";
-import { getInvitePlaylistController, getInviteTracksController, addInviteTrackController, joinPlaylistController} from "../controllers/inviteController.js";
+import { getInvitePlaylistController, getInviteTracksController, addInviteTrackController, joinPlaylistController, submitInviteTrackToVotingController} from "../controllers/inviteController.js";
 
 const inviteRoute = express.Router();
 
@@ -11,5 +11,11 @@ inviteRoute.post("/:code/join", joinPlaylistController);
 // Reserved to guests who have joined
 inviteRoute.get("/:code/tracks", guestAuth, getInviteTracksController);
 inviteRoute.post("/:code/tracks", guestAuth, addInviteTrackController);
+
+inviteRoute.patch(
+  "/:code/tracks/:trackId/submit-to-vote",
+  guestAuth,
+  submitInviteTrackToVotingController,
+);
 
 export default inviteRoute;

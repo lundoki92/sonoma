@@ -1,6 +1,7 @@
 import {
   getTracksByPlaylistService,
   addTrackToPlaylistService,
+  submitTrackToVotingService,
 } from "../services/trackService.js";
 
 // Handle the retrieval of tracks belonging to a playlist.
@@ -118,6 +119,39 @@ export async function addTrackToPlaylistController(req, res) {
 
     return res.status(500).json({
       error: "Failed to add track",
+    });
+  }
+}
+
+// Handle the submission of one of the host's tracks to voting.
+export async function submitTrackToVotingController(req, res) {
+  try {
+    const { playlistId, trackId } = req.params;
+
+    if (!/^\d+$/.test(playlistId) || !/^\d+$/.test(trackId)) {
+      return res.status(400).json({
+        error: "Invalid playlist or track ID",
+      });
+    }
+
+    const track = await submitTrackToVotingService(
+      playlistId,
+      req.user.id,
+      trackId,
+    );
+
+    return res.status(200).json(track);
+  } catch (error) {
+    if (error.statusCode) {
+      return res.status(error.statusCode).json({
+        error: error.message,
+      });
+    }
+
+    console.error("Error submitting track to voting:", error);
+
+    return res.status(500).json({
+      error: "Failed to submit track to voting",
     });
   }
 }
