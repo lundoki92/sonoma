@@ -3,12 +3,12 @@ import { jest } from "@jest/globals";
 
 // mocks model
 const getPlaylistStatusForHostModel = jest.fn();
-const getHostTracksByPlaylistModel = jest.fn();
+const getTracksByPlaylistModel = jest.fn();
 const addTrackToPlaylistModel = jest.fn();
 
 jest.unstable_mockModule("../models/trackModel.js", () => ({
   getPlaylistStatusForHostModel,
-  getHostTracksByPlaylistModel,
+  getTracksByPlaylistModel,
   addTrackToPlaylistModel,
 }));
 
@@ -34,12 +34,12 @@ describe("getTracksByPlaylistService", () => {
       status: "preparing",
     });
 
-    getHostTracksByPlaylistModel.mockResolvedValue(tracks);
+    getTracksByPlaylistModel.mockResolvedValue(tracks);
 
     const result = await getTracksByPlaylistService(1, 2);
 
     expect(getPlaylistStatusForHostModel).toHaveBeenCalledWith(1, 2);
-    expect(getHostTracksByPlaylistModel).toHaveBeenCalledWith(1);
+    expect(getTracksByPlaylistModel).toHaveBeenCalledWith(1);
     expect(result).toEqual(tracks);
   });
 
@@ -53,7 +53,7 @@ describe("getTracksByPlaylistService", () => {
       statusCode: 404,
     });
 
-    expect(getHostTracksByPlaylistModel).not.toHaveBeenCalled();
+    expect(getTracksByPlaylistModel).not.toHaveBeenCalled();
   });
 });
 
