@@ -42,8 +42,9 @@ export async function addTrackToPlaylistService(playlistId, hostId, data) {
   // Determine the track status according to the playlist status.
   // Tracks added during preparation are selected automatically.
   // Tracks added in other non-finished states are proposed.
-  const trackStatus =
-  playlist.status === "preparing" ? "proposed" : "voting";
+  // const trackStatus =
+  // playlist.status === "preparing" ? "proposed" : "voting";
+  const trackStatus = "proposed";
 
   // Delegate the database insertion to the model layer.
   return addTrackToPlaylistModel(
