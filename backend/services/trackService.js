@@ -47,9 +47,5 @@ export async function addTrackToPlaylistService(playlistId, hostId, data) {
   const trackStatus = "proposed";
 
   // Delegate the database insertion to the model layer.
-  return addTrackToPlaylistModel(
-    playlistId,
-    data,
-    trackStatus
-  );
+  return addTrackToPlaylistModel(playlistId, data, trackStatus);
 }
