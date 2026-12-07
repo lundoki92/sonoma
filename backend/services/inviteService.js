@@ -22,9 +22,9 @@ export async function getInvitePlaylistService(code) {
   return findPlaylistOrThrow(code);
 }
 
-export async function getInviteTracksService(code) {
+export async function getInviteTracksService(code, guestId) {
   const playlist = await findPlaylistOrThrow(code);
-  return getGuestTracksByPlaylistModel(playlist.id);
+  return getGuestTracksByPlaylistModel(playlist.id, guestId);
 }
 
 export async function addInviteTrackService(code, guestId, data) {
