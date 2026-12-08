@@ -101,3 +101,32 @@ export async function addTrackToPlaylistModel(
   // Return the newly inserted track.
   return result.rows[0];
 }
+
+
+/**
+ * Submit all proposed tracks from one participant to voting.
+ *
+ * When guestId is null, only the host's tracks are submitted.
+ * Otherwise, only the specified guest's tracks are submitted.
+ */
+export async function submitProposedTracksToVotingModel(
+  playlistId,
+  guestId = null,
+) {
+  const result = await pool.query(
+    `
+      UPDATE tracks
+      SET status = 'voting'
+      WHERE playlist_id = $1
+        AND status = 'proposed'
+        AND (
+          ($2::INTEGER IS NULL AND guest_id IS NULL)
+          OR guest_id = $2
+        )
+      RETURNING *;
+    `,
+    [playlistId, guestId]
+  );
+
+  return result.rows;
+}
