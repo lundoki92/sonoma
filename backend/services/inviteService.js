@@ -18,9 +18,9 @@ export async function getInvitePlaylistService(code) {
   return findPlaylistOrThrow(code);
 }
 
-export async function getInviteTracksService(code) {
+export async function getInviteTracksService(code, guestId) {
   const playlist = await findPlaylistOrThrow(code);
-  return getGuestTracksByPlaylistModel(playlist.id);
+  return getGuestTracksByPlaylistModel(playlist.id, guestId);
 }
 
 export async function addInviteTrackService(code, guestId, data) {
@@ -33,7 +33,8 @@ export async function addInviteTrackService(code, guestId, data) {
   }
 
   // Same rule as for the host
-  const trackStatus = playlist.status === "preparing" ? "proposed" : "voting";
+  // const trackStatus = playlist.status === "preparing" ? "proposed" : "voting";
+  const trackStatus = "proposed";
 
   // The playlist id comes from the server, never from the client
   return addTrackToPlaylistModel(playlist.id, data, trackStatus, guestId);
