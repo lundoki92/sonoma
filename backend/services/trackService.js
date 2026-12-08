@@ -2,6 +2,7 @@ import {
   getPlaylistStatusForHostModel,
   getHostTracksByPlaylistModel,
   addTrackToPlaylistModel,
+  submitProposedTracksToVotingModel,
 } from "../models/trackModel.js";
 
 // Retrieve all tracks from a playlist after checking that it exists.
@@ -47,9 +48,18 @@ export async function addTrackToPlaylistService(playlistId, hostId, data) {
   const trackStatus = "proposed";
 
   // Delegate the database insertion to the model layer.
-  return addTrackToPlaylistModel(
-    playlistId,
-    data,
-    trackStatus
-  );
+  return addTrackToPlaylistModel(playlistId, data, trackStatus);
+}
+
+// Submit all proposed tracks belonging to the host.
+export async function submitProposedTracksToVotingService(playlistId, hostId) {
+  const playlist = await getPlaylistStatusForHostModel(playlistId, hostId);
+
+  if (!playlist) {
+    const error = new Error("Playlist not found");
+    error.statusCode = 404;
+    throw error;
+  }
+
+  return submitProposedTracksToVotingModel(playlistId, null);
 }
