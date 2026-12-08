@@ -283,8 +283,7 @@ function PlaylistPage() {
                   </span>
 
                   {track.status === "proposed" &&
-                    track.guest_id === null &&
-                    playlist.status === "active" && (
+                    track.guest_id === null && (
                       <button
                         type="button"
                         className="track-submit-button"

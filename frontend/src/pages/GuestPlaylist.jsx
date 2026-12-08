@@ -214,7 +214,7 @@ function GuestPlaylistPage() {
     {TRACK_STATUS[track.status] ?? "Inconnu"}
   </span>
 
-  {track.status === "proposed" && playlist.status === "live" && (
+  {track.status === "proposed" && (
     <button
       type="button"
       className="track-submit-button"

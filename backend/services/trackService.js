@@ -65,11 +65,11 @@ export async function submitTrackToVotingService(
     throw error;
   }
 
-  if (playlist.status !== "active") {
-    const error = new Error("Tracks can only be submitted to an active playlist");
-    error.statusCode = 400;
-    throw error;
-  }
+  // if (playlist.status !== "active") {
+  //   const error = new Error("Tracks can only be submitted to an active playlist");
+  //   error.statusCode = 400;
+  //   throw error;
+  // }
 
   const track = await submitTrackToVotingModel(playlistId, trackId);
 
