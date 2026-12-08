@@ -1,7 +1,7 @@
 
 import { jest } from "@jest/globals";
 
-// mocks models
+// Mocks des modèles
 const getPlaylistByInviteCodeModel = jest.fn();
 const createGuestModel = jest.fn();
 const getGuestTracksByPlaylistModel = jest.fn();
@@ -20,7 +20,7 @@ jest.unstable_mockModule("../models/trackModel.js", () => ({
   addTrackToPlaylistModel,
 }));
 
-// Import service after mocks
+// Import du service après les mocks
 const {
   getInvitePlaylistService,
   getInviteTracksService,
@@ -59,8 +59,9 @@ describe("getInvitePlaylistService", () => {
 
 // GET INVITE TRACKS
 describe("getInviteTracksService", () => {
-  test("should return the tracks associated with an invite code", async () => {
+  test("should return only the tracks associated with the guest", async () => {
     const playlist = { id: 1, status: "preparing" };
+    const guestId = 5;
     const tracks = [
       { id: 1, title: "Song 1" },
       { id: 2, title: "Song 2" },
@@ -69,10 +70,10 @@ describe("getInviteTracksService", () => {
     getPlaylistByInviteCodeModel.mockResolvedValue(playlist);
     getGuestTracksByPlaylistModel.mockResolvedValue(tracks);
 
-    const result = await getInviteTracksService("invite123");
+    const result = await getInviteTracksService("invite123", guestId);
 
     expect(getPlaylistByInviteCodeModel).toHaveBeenCalledWith("invite123");
-    expect(getGuestTracksByPlaylistModel).toHaveBeenCalledWith(1);
+    expect(getGuestTracksByPlaylistModel).toHaveBeenCalledWith(1, guestId);
     expect(result).toEqual(tracks);
   });
 
@@ -80,7 +81,7 @@ describe("getInviteTracksService", () => {
     getPlaylistByInviteCodeModel.mockResolvedValue(null);
 
     await expect(
-      getInviteTracksService("invalidCode")
+      getInviteTracksService("invalidCode", 5)
     ).rejects.toMatchObject({
       message: "Playlist not found",
       statusCode: 404,
@@ -124,9 +125,9 @@ describe("addInviteTrackService", () => {
     expect(result).toEqual(newTrack);
   });
 
-  test("should add a track with voting status when the playlist is not preparing", async () => {
+  test("should add a track with proposed status when the playlist is not preparing", async () => {
     const playlist = { id: 1, status: "voting" };
-    const newTrack = { id: 10, ...trackData, status: "voting" };
+    const newTrack = { id: 10, ...trackData, status: "proposed" };
 
     getPlaylistByInviteCodeModel.mockResolvedValue(playlist);
     addTrackToPlaylistModel.mockResolvedValue(newTrack);
@@ -140,7 +141,7 @@ describe("addInviteTrackService", () => {
     expect(addTrackToPlaylistModel).toHaveBeenCalledWith(
       1,
       trackData,
-      "voting",
+      "proposed",
       5
     );
 

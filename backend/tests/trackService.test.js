@@ -1,7 +1,7 @@
 
 import { jest } from "@jest/globals";
 
-// mocks model
+// Mocks des modèles
 const getPlaylistStatusForHostModel = jest.fn();
 const getHostTracksByPlaylistModel = jest.fn();
 const addTrackToPlaylistModel = jest.fn();
@@ -12,7 +12,7 @@ jest.unstable_mockModule("../models/trackModel.js", () => ({
   addTrackToPlaylistModel,
 }));
 
-// import service after mock
+// Import du service après les mocks
 const {
   getTracksByPlaylistService,
   addTrackToPlaylistService,
@@ -116,8 +116,8 @@ describe("addTrackToPlaylistService", () => {
     expect(result).toEqual(newTrack);
   });
 
-  test("should add a track with voting status when the playlist is not preparing", async () => {
-    const newTrack = { id: 1, ...trackData, status: "voting" };
+  test("should add a track with proposed status when the playlist is not preparing", async () => {
+    const newTrack = { id: 1, ...trackData, status: "proposed" };
 
     getPlaylistStatusForHostModel.mockResolvedValue({
       status: "voting",
@@ -130,7 +130,7 @@ describe("addTrackToPlaylistService", () => {
     expect(addTrackToPlaylistModel).toHaveBeenCalledWith(
       1,
       trackData,
-      "voting"
+      "proposed"
     );
 
     expect(result).toEqual(newTrack);
