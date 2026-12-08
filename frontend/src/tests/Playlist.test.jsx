@@ -309,6 +309,157 @@ describe("PlaylistPage", () => {
     ).toBeInTheDocument();
   });
 
+  // SUBMIT TRACK TO VOTING TESTS
+
+  test("should display the submit button for the host's proposed track", async () => {
+    mockFetchSuccess(
+      { ...playlist, status: "active" },
+      [{ ...track, status: "proposed", guest_id: null }]
+    );
+
+    render(<PlaylistPage />);
+
+    expect(
+      await screen.findByRole("button", {
+        name: "Envoyer au vote",
+      })
+    ).toBeInTheDocument();
+
+    expect(screen.getByText("Proposé")).toBeInTheDocument();
+  });
+
+  test("should not display the submit button for ineligible tracks", async () => {
+    mockFetchSuccess(
+      { ...playlist, status: "active" },
+      [
+        {
+          ...track,
+          id: "track1",
+          status: "voting",
+          guest_id: null,
+        },
+        {
+          ...track,
+          id: "track2",
+          title: "One More Time",
+          status: "proposed",
+          guest_id: 12,
+        },
+      ]
+    );
+
+    render(<PlaylistPage />);
+
+    await screen.findByText("Get Lucky");
+
+    expect(
+      screen.queryByRole("button", {
+        name: "Envoyer au vote",
+      })
+    ).not.toBeInTheDocument();
+  });
+
+  test("should not display the submit button when the party is not active", async () => {
+    mockFetchSuccess(
+      { ...playlist, status: "preparing" },
+      [{ ...track, status: "proposed", guest_id: null }]
+    );
+
+    render(<PlaylistPage />);
+
+    await screen.findByText("Get Lucky");
+
+    expect(
+      screen.queryByRole("button", {
+        name: "Envoyer au vote",
+      })
+    ).not.toBeInTheDocument();
+  });
+
+  test("should submit a proposed track to voting", async () => {
+    const proposedTrack = {
+      ...track,
+      status: "proposed",
+      guest_id: null,
+    };
+
+    const updatedTrack = {
+      ...proposedTrack,
+      status: "voting",
+    };
+
+    mockFetchSuccess(
+      { ...playlist, status: "active" },
+      [proposedTrack]
+    );
+
+    fetch.mockResolvedValueOnce({
+      ok: true,
+      json: async () => updatedTrack,
+    });
+
+    render(<PlaylistPage />);
+
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: "Envoyer au vote",
+      })
+    );
+
+    await waitFor(() => {
+      expect(fetch).toHaveBeenCalledWith(
+        "/api/playlists/playlist123/tracks/track1/submit-to-vote",
+        { method: "PATCH" }
+      );
+    });
+
+    expect(
+      await screen.findByText("Au vote")
+    ).toBeInTheDocument();
+
+    expect(
+      screen.queryByRole("button", {
+        name: "Envoyer au vote",
+      })
+    ).not.toBeInTheDocument();
+  });
+
+  test("should display an error when submitting a track fails", async () => {
+    mockFetchSuccess(
+      { ...playlist, status: "active" },
+      [{ ...track, status: "proposed", guest_id: null }]
+    );
+
+    fetch.mockResolvedValueOnce({
+      ok: false,
+      json: async () => ({
+        error: "Impossible d'envoyer le morceau au vote",
+      }),
+    });
+
+    render(<PlaylistPage />);
+
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: "Envoyer au vote",
+      })
+    );
+
+    expect(
+      await screen.findByText(
+        "Impossible d'envoyer le morceau au vote"
+      )
+    ).toBeInTheDocument();
+
+    expect(screen.getByText("Proposé")).toBeInTheDocument();
+
+    expect(
+      screen.getByRole("button", {
+        name: "Envoyer au vote",
+      })
+    ).toBeEnabled();
+  });
+
   test("should display the invite link", async () => {
     mockFetchSuccess();
 

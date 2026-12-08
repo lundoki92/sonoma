@@ -172,6 +172,49 @@
   text-align: center;
 }
 
+.track-submit-button {
+  flex-shrink: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--card-border-hover);
+  border-radius: 999px;
+  background-color: #2b2440;
+  color: #c9b8ff;
+  font-size: var(--text-micro);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.track-submit-button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.track-status--proposed {
+  background-color: #252130;
+  color: #a49db5;
+}
+
+.track-submit-button {
+  flex-shrink: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--card-border-hover);
+  border-radius: 999px;
+  background-color: #2b2440;
+  color: #c9b8ff;
+  font-size: var(--text-micro);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.track-submit-button:hover:not(:disabled) {
+  background-color: #3a3052;
+}
+
+.track-submit-button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
 /* ---------- LIEN D'INVITATION ---------- */
 
 .share-card {

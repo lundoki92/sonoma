@@ -3,7 +3,7 @@ import { useParams } from "react-router";
 import SearchMusic from "../components/SearchMusic";
 import Header from "../components/common/Header";
 import BottomNav from "../components/common/BottomNav";
-import { PARTY_STATUS } from "../utils/statusLabels.js";
+import { PARTY_STATUS, TRACK_STATUS } from "../utils/statusLabels.js";
 import "./Playlist.css";
 
 function GuestPlaylistPage() {
@@ -14,6 +14,7 @@ function GuestPlaylistPage() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [pseudo, setPseudo] = useState("");
+  const [submittingTrackId, setSubmittingTrackId] = useState(null);
 
   // Le pseudo choisi à l'arrivée est gardé en stockage local.
   useEffect(() => {
@@ -83,6 +84,36 @@ function GuestPlaylistPage() {
     }
   }
 
+  async function handleSubmitTrack(trackId) {
+    try {
+      setError("");
+      setSubmittingTrackId(trackId);
+
+      const response = await fetch(
+        `/api/invite/${code}/tracks/${trackId}/submit-to-vote`,
+        {
+          method: "PATCH",
+        },
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          data.error || "Impossible d'envoyer le morceau au vote",
+        );
+      }
+
+      setTracks((previousTracks) =>
+        previousTracks.map((track) => (track.id === trackId ? data : track)),
+      );
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSubmittingTrackId(null);
+    }
+  }
+
   if (loading) {
     return (
       <main className="playlist-page">
@@ -114,7 +145,12 @@ function GuestPlaylistPage() {
 
   return (
     <div className="playlist-page">
-      <Header variant="guest" sessionTitle={playlist.name} userPseudo={pseudo} backTo={`/join/${code}`} />
+      <Header
+        variant="guest"
+        sessionTitle={playlist.name}
+        userPseudo={pseudo}
+        backTo={`/join/${code}`}
+      />
 
       <main className="playlist-content playlist-content--with-nav">
         <div className="app-meta-row">
@@ -158,22 +194,39 @@ function GuestPlaylistPage() {
             <ul className="track-list">
               {tracks.map((track) => (
                 <li className="track-item" key={track.id}>
-                  {track.image_url ? (
-                    <img className="track-cover" src={track.image_url} alt="" />
-                  ) : (
-                    <span
-                      className="track-cover track-cover--empty"
-                      aria-hidden="true"
-                    >
-                      <i className="fa-solid fa-music"></i>
-                    </span>
-                  )}
+  {track.image_url ? (
+    <img className="track-cover" src={track.image_url} alt="" />
+  ) : (
+    <span
+      className="track-cover track-cover--empty"
+      aria-hidden="true"
+    >
+      <i className="fa-solid fa-music"></i>
+    </span>
+  )}
 
-                  <div className="track-info">
-                    <strong>{track.title}</strong>
-                    <span>{track.artist}</span>
-                  </div>
-                </li>
+  <div className="track-info">
+    <strong>{track.title}</strong>
+    <span>{track.artist}</span>
+  </div>
+
+  <span className={`track-status track-status--${track.status}`}>
+    {TRACK_STATUS[track.status] ?? "Inconnu"}
+  </span>
+
+  {track.status === "proposed" && playlist.status === "live" && (
+    <button
+      type="button"
+      className="track-submit-button"
+      disabled={submittingTrackId === track.id}
+      onClick={() => handleSubmitTrack(track.id)}
+    >
+      {submittingTrackId === track.id
+        ? "Envoi..."
+        : "Envoyer au vote"}
+    </button>
+  )}
+</li>
               ))}
             </ul>
           )}

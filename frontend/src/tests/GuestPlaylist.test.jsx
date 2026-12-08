@@ -1,13 +1,5 @@
-
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
-import {
-  describe,
-  test,
-  expect,
-  beforeEach,
-  afterEach,
-  vi,
-} from "vitest";
+import { describe, test, expect, beforeEach, afterEach, vi } from "vitest";
 
 import GuestPlaylistPage from "../pages/GuestPlaylist";
 
@@ -75,6 +67,12 @@ vi.mock("../utils/statusLabels.js", () => ({
       className: "archived",
     },
   },
+  TRACK_STATUS: {
+    proposed: "Proposé",
+    voting: "Au vote",
+    selected: "Sélectionné",
+    played: "Joué",
+  },
 }));
 
 describe("GuestPlaylistPage", () => {
@@ -91,12 +89,14 @@ describe("GuestPlaylistPage", () => {
       title: "Get Lucky",
       artist: "Daft Punk",
       image_url: "https://example.com/cover.jpg",
+      status: "proposed",
     },
     {
       id: 2,
       title: "One More Time",
       artist: "Daft Punk",
       image_url: null,
+      status: "voting",
     },
   ];
 
@@ -115,10 +115,7 @@ describe("GuestPlaylistPage", () => {
     vi.unstubAllGlobals();
   });
 
-  function mockSuccessfulLoad(
-    playlistData = playlist,
-    tracksData = tracks
-  ) {
+  function mockSuccessfulLoad(playlistData = playlist, tracksData = tracks) {
     fetch
       .mockResolvedValueOnce({
         ok: true,
@@ -132,7 +129,7 @@ describe("GuestPlaylistPage", () => {
 
   async function renderLoadedPage(
     playlistData = playlist,
-    tracksData = tracks
+    tracksData = tracks,
   ) {
     mockSuccessfulLoad(playlistData, tracksData);
 
@@ -146,9 +143,7 @@ describe("GuestPlaylistPage", () => {
 
     render(<GuestPlaylistPage />);
 
-    expect(
-      screen.getByText("Chargement de la soirée...")
-    ).toBeInTheDocument();
+    expect(screen.getByText("Chargement de la soirée...")).toBeInTheDocument();
   });
 
   test("should fetch the playlist and its tracks", async () => {
@@ -160,10 +155,7 @@ describe("GuestPlaylistPage", () => {
 
     expect(fetch).toHaveBeenCalledTimes(2);
     expect(fetch).toHaveBeenNthCalledWith(1, "/api/invite/invite123");
-    expect(fetch).toHaveBeenNthCalledWith(
-      2,
-      "/api/invite/invite123/tracks"
-    );
+    expect(fetch).toHaveBeenNthCalledWith(2, "/api/invite/invite123/tracks");
   });
 
   test("should display the playlist information and guest pseudo", async () => {
@@ -176,9 +168,7 @@ describe("GuestPlaylistPage", () => {
     expect(screen.getByText("En direct")).toBeInTheDocument();
     expect(screen.getByText("2 morceaux")).toBeInTheDocument();
 
-    expect(screen.getByTestId("bottom-nav")).toHaveTextContent(
-      "Playlist : 42"
-    );
+    expect(screen.getByTestId("bottom-nav")).toHaveTextContent("Playlist : 42");
   });
 
   test("should display the tracks returned by the API", async () => {
@@ -191,7 +181,7 @@ describe("GuestPlaylistPage", () => {
 
     expect(screen.getByAltText("")).toHaveAttribute(
       "src",
-      "https://example.com/cover.jpg"
+      "https://example.com/cover.jpg",
     );
   });
 
@@ -199,7 +189,7 @@ describe("GuestPlaylistPage", () => {
     await renderLoadedPage(playlist, []);
 
     expect(
-      screen.getByText("Aucun morceau pour le moment.")
+      screen.getByText("Aucun morceau pour le moment."),
     ).toBeInTheDocument();
 
     expect(screen.getByText("0 morceau")).toBeInTheDocument();
@@ -219,7 +209,7 @@ describe("GuestPlaylistPage", () => {
     render(<GuestPlaylistPage />);
 
     expect(
-      await screen.findByText("Cette soirée est introuvable")
+      await screen.findByText("Cette soirée est introuvable"),
     ).toBeInTheDocument();
 
     expect(screen.queryByTestId("header")).not.toBeInTheDocument();
@@ -234,14 +224,9 @@ describe("GuestPlaylistPage", () => {
   });
 
   test("should not display the search component when the party is finished", async () => {
-    await renderLoadedPage(
-      { ...playlist, status: "finished" },
-      tracks
-    );
+    await renderLoadedPage({ ...playlist, status: "finished" }, tracks);
 
-    expect(
-      screen.getByText("Cette soirée est terminée.")
-    ).toBeInTheDocument();
+    expect(screen.getByText("Cette soirée est terminée.")).toBeInTheDocument();
 
     expect(screen.queryByTestId("search-music")).not.toBeInTheDocument();
 
@@ -262,27 +247,24 @@ describe("GuestPlaylistPage", () => {
     });
 
     fireEvent.click(
-      screen.getByRole("button", { name: "Ajouter un morceau test" })
+      screen.getByRole("button", { name: "Ajouter un morceau test" }),
     );
 
     await waitFor(() => {
-      expect(fetch).toHaveBeenCalledWith(
-        "/api/invite/invite123/tracks",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            external_track_id: "spotify123",
-            spotify_uri: "spotify:track:spotify123",
-            title: "Get Lucky",
-            artist: "Daft Punk",
-            image_url: "https://example.com/cover.jpg",
-            duration_ms: 248000,
-          }),
-        }
-      );
+      expect(fetch).toHaveBeenCalledWith("/api/invite/invite123/tracks", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          external_track_id: "spotify123",
+          spotify_uri: "spotify:track:spotify123",
+          title: "Get Lucky",
+          artist: "Daft Punk",
+          image_url: "https://example.com/cover.jpg",
+          duration_ms: 248000,
+        }),
+      });
     });
 
     await waitFor(() => {
@@ -302,11 +284,94 @@ describe("GuestPlaylistPage", () => {
     });
 
     fireEvent.click(
-      screen.getByRole("button", { name: "Ajouter un morceau test" })
+      screen.getByRole("button", { name: "Ajouter un morceau test" }),
+    );
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Impossible d'ajouter ce morceau",
+    );
+  });
+
+  // Tests de soumission des morceaux au vote
+
+  test("should display the submit button for proposed tracks", async () => {
+    await renderLoadedPage();
+
+    expect(
+      screen.getByRole("button", { name: "Envoyer au vote" }),
+    ).toBeInTheDocument();
+  });
+
+  test("should not display the submit button for tracks already submitted to voting", async () => {
+    await renderLoadedPage(playlist, [
+      {
+        ...tracks[1],
+        status: "voting",
+      },
+    ]);
+
+    expect(
+      screen.queryByRole("button", { name: "Envoyer au vote" }),
+    ).not.toBeInTheDocument();
+  });
+
+  test("should not display the submit button when the party is finished", async () => {
+    await renderLoadedPage({ ...playlist, status: "finished" }, [tracks[0]]);
+
+    expect(
+      screen.queryByRole("button", { name: "Envoyer au vote" }),
+    ).not.toBeInTheDocument();
+  });
+
+  test("should submit a proposed track to voting and update its status", async () => {
+    await renderLoadedPage();
+
+    fetch.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({
+        ...tracks[0],
+        status: "voting",
+      }),
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Envoyer au vote" }));
+
+    await waitFor(() => {
+      expect(fetch).toHaveBeenCalledWith(
+        "/api/invite/invite123/tracks/1/submit-to-vote",
+        {
+          method: "PATCH",
+        },
+      );
+    });
+
+    await waitFor(() => {
+      expect(screen.getAllByText("Au vote")).toHaveLength(2);
+
+      expect(
+        screen.queryByRole("button", { name: "Envoyer au vote" }),
+      ).not.toBeInTheDocument();
+    });
+  });
+
+  test("should display an error when submitting a track to voting fails", async () => {
+    await renderLoadedPage();
+
+    fetch.mockResolvedValueOnce({
+      ok: false,
+      json: async () => ({
+        error: "Impossible d'envoyer le morceau au vote",
+      }),
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Envoyer au vote" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Impossible d'envoyer le morceau au vote",
     );
 
     expect(
-      await screen.findByRole("alert")
-    ).toHaveTextContent("Impossible d'ajouter ce morceau");
+      screen.getByRole("button", { name: "Envoyer au vote" }),
+    ).toBeInTheDocument();
   });
 });

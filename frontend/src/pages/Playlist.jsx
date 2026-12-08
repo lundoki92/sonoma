@@ -5,9 +5,8 @@ import Header from "../components/common/Header";
 import BottomNav from "../components/common/BottomNav";
 import Button from "../components/common/Button";
 import { useAuth } from "../context/AuthContext.jsx";
-import { PARTY_STATUS } from "../utils/statusLabels.js";
+import { PARTY_STATUS, TRACK_STATUS } from "../utils/statusLabels.js";
 import "./Playlist.css";
-
 
 function PlaylistPage() {
   // Get the playlist ID from the URL
@@ -29,6 +28,7 @@ function PlaylistPage() {
   // Feedback of the invite link copy: idle, done or error
   const [copyState, setCopyState] = useState("idle");
 
+  const [submittingTrackId, setSubmittingTrackId] = useState(null);
 
   // Load the playlist and its tracks when the page opens
   useEffect(() => {
@@ -81,30 +81,27 @@ function PlaylistPage() {
     try {
       setError("");
       // Send the selected track to the backend
-      const response = await fetch(
-        `/api/playlists/${id}/tracks`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            // Get the Spotify track ID
-            external_track_id: spotifyTrack.spotifyId,
-            spotify_uri: `spotify:track:${spotifyTrack.spotifyId}`,
+      const response = await fetch(`/api/playlists/${id}/tracks`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          // Get the Spotify track ID
+          external_track_id: spotifyTrack.spotifyId,
+          spotify_uri: `spotify:track:${spotifyTrack.spotifyId}`,
 
-            // Get the track title and artist
-            title: spotifyTrack.title,
-            artist: spotifyTrack.artist,
+          // Get the track title and artist
+          title: spotifyTrack.title,
+          artist: spotifyTrack.artist,
 
-            // Get the album cover
-            image_url: spotifyTrack.cover,
+          // Get the album cover
+          image_url: spotifyTrack.cover,
 
-            // Get the track duration in milliseconds
-            duration_ms: spotifyTrack.durationMs,
-          }),
-        }
-      );
+          // Get the track duration in milliseconds
+          duration_ms: spotifyTrack.durationMs,
+        }),
+      });
 
       const data = await response.json();
 
@@ -118,6 +115,36 @@ function PlaylistPage() {
     } catch (err) {
       setError(err.message);
       throw err;
+    }
+  }
+
+  async function handleSubmitTrack(trackId) {
+    try {
+      setError("");
+      setSubmittingTrackId(trackId);
+
+      const response = await fetch(
+        `/api/playlists/${id}/tracks/${trackId}/submit-to-vote`,
+        {
+          method: "PATCH",
+        },
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          data.error || "Impossible d'envoyer le morceau au vote",
+        );
+      }
+
+      setTracks((previousTracks) =>
+        previousTracks.map((track) => (track.id === trackId ? data : track)),
+      );
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSubmittingTrackId(null);
     }
   }
 
@@ -233,7 +260,6 @@ function PlaylistPage() {
             <ul className="track-list">
               {tracks.map((track) => (
                 <li className="track-item" key={track.id}>
-                  {/* Album cover */}
                   {track.image_url ? (
                     <img className="track-cover" src={track.image_url} alt="" />
                   ) : (
@@ -245,11 +271,31 @@ function PlaylistPage() {
                     </span>
                   )}
 
-                  {/* Track information */}
                   <div className="track-info">
                     <strong>{track.title}</strong>
                     <span>{track.artist}</span>
                   </div>
+
+                  <span
+                    className={`track-status track-status--${track.status}`}
+                  >
+                    {TRACK_STATUS[track.status] ?? "Inconnu"}
+                  </span>
+
+                  {track.status === "proposed" &&
+                    track.guest_id === null &&
+                    playlist.status === "active" && (
+                      <button
+                        type="button"
+                        className="track-submit-button"
+                        disabled={submittingTrackId === track.id}
+                        onClick={() => handleSubmitTrack(track.id)}
+                      >
+                        {submittingTrackId === track.id
+                          ? "Envoi..."
+                          : "Envoyer au vote"}
+                      </button>
+                    )}
                 </li>
               ))}
             </ul>
