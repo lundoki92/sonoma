@@ -13,7 +13,6 @@ export default function VoteTab() {
 
   // A host uses the playlist ID, while a guest uses the invitation code.
   const isGuest = Boolean(code);
-  const identifier = isGuest ? code : id;
 
   const [playlist, setPlaylist] = useState(null);
   const [tracks, setTracks] = useState([]);
