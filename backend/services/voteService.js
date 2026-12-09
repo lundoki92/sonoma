@@ -3,20 +3,45 @@
 
 import * as voteModel from "../models/voteModel.js";
 
-export async function getVotingTracks({ playlistId, hostId }) {
+export async function getVotingTracks({
+  playlistId,
+  hostId = null,
+  guestId = null,
+}) {
+  // Il faut exactement un votant (host OU invité).
+  const isHost = hostId !== null && hostId !== undefined;
+  const isGuest = guestId !== null && guestId !== undefined;
+
+  if (isHost === isGuest) {
+    throw new Error("INVALID_VOTER");
+  }
+
   const playlist = await voteModel.findPlaylistById(playlistId);
 
   if (!playlist) {
     throw new Error("PLAYLIST_NOT_FOUND");
   }
 
-  if (Number(playlist.host_id) !== Number(hostId)) {
+  // Vérifier que le votant appartient bien à la playlist.
+  if (isHost && Number(playlist.host_id) !== Number(hostId)) {
     throw new Error("NOT_PLAYLIST_HOST");
+  }
+
+  if (isGuest) {
+    const guest = await voteModel.findGuestInPlaylist({
+      guestId,
+      playlistId,
+    });
+
+    if (!guest) {
+      throw new Error("GUEST_NOT_IN_PLAYLIST");
+    }
   }
 
   return voteModel.getVotingTracksByPlaylist({
     playlistId,
     hostId,
+    guestId,
   });
 }
 
@@ -76,10 +101,10 @@ export async function toggleVote({
   });
 
   if (existingVote) {
-    await voteModel.deleteVote({ trackId,playlistId, hostId, guestId });
+    await voteModel.deleteVote({ trackId, playlistId, hostId, guestId });
     return { voted: false };
   }
 
-  await voteModel.createVote({ trackId,playlistId, hostId, guestId });
+  await voteModel.createVote({ trackId, playlistId, hostId, guestId });
   return { voted: true };
 }
