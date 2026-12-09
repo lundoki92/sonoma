@@ -3,6 +3,7 @@
 import pool from "../server/db.js";
 
 // Morceaux votables d'une playlist + statut "voted" du votant
+
 export async function getVotingTracksByPlaylist({
   playlistId,
   hostId = null,
@@ -15,6 +16,13 @@ export async function getVotingTracksByPlaylist({
        t.artist,
        t.image_url,
        t.status,
+       COALESCE(pg.guest_name, u.username) AS added_by,
+       (
+         SELECT COUNT(*)::int
+         FROM votes vote_count
+         WHERE vote_count.track_id = t.id
+           AND vote_count.playlist_id = t.playlist_id
+       ) AS vote_count,
        EXISTS (
          SELECT 1
          FROM votes v
@@ -27,12 +35,18 @@ export async function getVotingTracksByPlaylist({
            )
        ) AS voted
      FROM tracks t
+     JOIN playlists p ON p.id = t.playlist_id
+     JOIN users u ON u.id = p.host_id
+     LEFT JOIN playlist_guests pg
+       ON pg.id = t.guest_id
+       AND pg.playlist_id = t.playlist_id
      WHERE t.playlist_id = $1
        AND t.status = 'voting'`,
     [playlistId, hostId, guestId],
   );
   return result.rows;
 }
+
 
 // Récupère un morceau par son ID
 export async function findTrackById(trackId) {
