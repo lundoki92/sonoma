@@ -1,3 +1,4 @@
+
 // Rôle : C'est ici que vivent toutes les règles de ton application.
 // Si demain tu changes une règle, c'est dans CE fichier que tu changes.
 
@@ -58,13 +59,10 @@ export async function toggleVote({
     throw new Error("INVALID_VOTER");
   }
 
-  // Règle 2 : la playlist doit exister et être active
+  // Règle 2 : la playlist doit exister
   const playlist = await voteModel.findPlaylistById(playlistId);
   if (!playlist) {
     throw new Error("PLAYLIST_NOT_FOUND");
-  }
-  if (playlist.status !== "active") {
-    throw new Error("PLAYLIST_INACTIVE");
   }
 
   // Règle 3 : le morceau doit exister, appartenir à cette playlist
