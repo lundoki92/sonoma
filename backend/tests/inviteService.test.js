@@ -6,6 +6,7 @@ const getPlaylistByInviteCodeModel = jest.fn();
 const createGuestModel = jest.fn();
 const getGuestTracksByPlaylistModel = jest.fn();
 const addTrackToPlaylistModel = jest.fn();
+const submitProposedTracksToVotingModel = jest.fn();
 
 jest.unstable_mockModule("../models/playlistModel.js", () => ({
   getPlaylistByInviteCodeModel,
@@ -18,6 +19,7 @@ jest.unstable_mockModule("../models/inviteModel.js", () => ({
 jest.unstable_mockModule("../models/trackModel.js", () => ({
   getGuestTracksByPlaylistModel,
   addTrackToPlaylistModel,
+  submitProposedTracksToVotingModel,
 }));
 
 // Import du service après les mocks
@@ -26,6 +28,7 @@ const {
   getInviteTracksService,
   addInviteTrackService,
   joinPlaylistService,
+  submitInviteTracksToVotingService,
 } = await import("../services/inviteService.js");
 
 beforeEach(() => {
@@ -162,6 +165,51 @@ describe("addInviteTrackService", () => {
     });
 
     expect(addTrackToPlaylistModel).not.toHaveBeenCalled();
+  });
+});
+
+// SUBMIT PROPOSED TRACKS TO VOTING
+describe("submitInviteTracksToVotingService", () => {
+  test("should submit all proposed tracks belonging to the guest", async () => {
+    const guestId = 5;
+    const tracks = [
+      { id: 1, title: "Song 1", status: "voting" },
+      { id: 2, title: "Song 2", status: "voting" },
+    ];
+
+    getPlaylistByInviteCodeModel.mockResolvedValue({
+      id: 1,
+      status: "voting",
+    });
+
+    submitProposedTracksToVotingModel.mockResolvedValue(tracks);
+
+    const result = await submitInviteTracksToVotingService(
+      "invite123",
+      guestId
+    );
+
+    expect(getPlaylistByInviteCodeModel).toHaveBeenCalledWith("invite123");
+
+    expect(submitProposedTracksToVotingModel).toHaveBeenCalledWith(
+      1,
+      guestId
+    );
+
+    expect(result).toEqual(tracks);
+  });
+
+  test("should throw a 404 error when the invite code is invalid", async () => {
+    getPlaylistByInviteCodeModel.mockResolvedValue(null);
+
+    await expect(
+      submitInviteTracksToVotingService("invalidCode", 5)
+    ).rejects.toMatchObject({
+      message: "Playlist not found",
+      statusCode: 404,
+    });
+
+    expect(submitProposedTracksToVotingModel).not.toHaveBeenCalled();
   });
 });
 

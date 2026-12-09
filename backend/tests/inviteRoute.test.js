@@ -1,3 +1,4 @@
+
 import { jest } from "@jest/globals";
 
 // Mocks des contrôleurs
@@ -6,6 +7,7 @@ const getInviteTracksMock = jest.fn();
 const addInviteTrackMock = jest.fn();
 const joinPlaylistMock = jest.fn();
 const searchSpotifyTracksMock = jest.fn();
+const submitInviteTracksToVotingMock = jest.fn();
 
 // Mock du middleware
 const guestAuthMock = jest.fn();
@@ -15,6 +17,7 @@ jest.unstable_mockModule("../controllers/inviteController.js", () => ({
   getInviteTracksController: getInviteTracksMock,
   addInviteTrackController: addInviteTrackMock,
   joinPlaylistController: joinPlaylistMock,
+  submitInviteTracksToVotingController: submitInviteTracksToVotingMock,
 }));
 
 jest.unstable_mockModule("../controllers/musicController.js", () => ({
@@ -92,10 +95,24 @@ describe("inviteRoute", () => {
     ]);
   });
 
+  test("POST /:code/tracks/submit utilise guestAuth avant submitInviteTracksToVotingController", () => {
+    const route = routes.find(
+      (r) => r.path === "/:code/tracks/submit" && r.methods.post
+    );
+
+    expect(route).toBeDefined();
+    expect(route.methods.post).toBe(true);
+    expect(route.handlers).toEqual([
+      guestAuthMock,
+      submitInviteTracksToVotingMock,
+    ]);
+  });
+
   test("guestAuth protège uniquement les routes réservées aux invités", () => {
     const protectedPaths = [
       "/:code/tracks",
       "/:code/music/search",
+      "/:code/tracks/submit",
     ];
 
     const protectedRoutes = routes.filter(
@@ -106,7 +123,7 @@ describe("inviteRoute", () => {
       (route) => !protectedPaths.includes(route.path)
     );
 
-    expect(protectedRoutes).toHaveLength(3);
+    expect(protectedRoutes).toHaveLength(4);
     expect(publicRoutes).toHaveLength(2);
 
     protectedRoutes.forEach((route) => {
