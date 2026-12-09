@@ -40,8 +40,8 @@ vi.mock("../components/common/BottomNav", () => ({
 }));
 
 vi.mock("../components/common/Button", () => ({
-  default: ({ text, disabled }) => (
-    <button disabled={disabled}>{text}</button>
+  default: ({ text, ...props }) => (
+    <button {...props}>{text}</button>
   ),
 }));
 
@@ -202,7 +202,7 @@ describe("PlaylistPage", () => {
     ).toBeInTheDocument();
   });
 
-  test("should disable voting when the party is preparing", async () => {
+  test("should enable voting when the party is preparing", async () => {
     mockFetchSuccess();
 
     render(<PlaylistPage />);
@@ -211,13 +211,13 @@ describe("PlaylistPage", () => {
       name: "Soumettre au vote",
     });
 
-    expect(voteButton).toBeDisabled();
+    expect(voteButton).toBeEnabled();
 
     expect(
-      screen.getByText(
+      screen.queryByText(
         "Le vote sera disponible une fois la soirée démarrée."
       )
-    ).toBeInTheDocument();
+    ).not.toBeInTheDocument();
   });
 
   test("should enable voting when the party is active", async () => {
@@ -233,12 +233,161 @@ describe("PlaylistPage", () => {
     });
 
     expect(voteButton).toBeEnabled();
+  });
+
+  test("should submit all proposed tracks to voting", async () => {
+    const secondTrack = {
+      id: "track2",
+      external_track_id: "spotify456",
+      title: "Instant Crush",
+      artist: "Daft Punk",
+      image_url: "https://example.com/cover2.jpg",
+    };
+
+    const thirdTrack = {
+      id: "track3",
+      external_track_id: "spotify789",
+      title: "One More Time",
+      artist: "Daft Punk",
+      image_url: "https://example.com/cover3.jpg",
+    };
+
+    mockFetchSuccess(playlist, [track, secondTrack, thirdTrack]);
+
+    // The backend returns the tracks that were successfully submitted.
+    fetch.mockResolvedValueOnce({
+      ok: true,
+      json: async () => [track, secondTrack, thirdTrack],
+    });
+
+    render(<PlaylistPage />);
+
+    const voteButton = await screen.findByRole("button", {
+      name: "Soumettre au vote",
+    });
+
+    fireEvent.click(voteButton);
+
+    await waitFor(() => {
+      expect(fetch).toHaveBeenCalledTimes(3);
+    });
+
+    expect(fetch).toHaveBeenNthCalledWith(
+      3,
+      "/api/playlists/playlist123/tracks/submit",
+      {
+        method: "POST",
+      }
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.getByText("Aucun morceau ajouté pour le moment.")
+      ).toBeInTheDocument();
+    });
+
+    expect(screen.queryByText("Get Lucky")).not.toBeInTheDocument();
+    expect(screen.queryByText("Instant Crush")).not.toBeInTheDocument();
+    expect(screen.queryByText("One More Time")).not.toBeInTheDocument();
+  });
+
+  test("should keep tracks that were not submitted", async () => {
+    const secondTrack = {
+      id: "track2",
+      external_track_id: "spotify456",
+      title: "Instant Crush",
+      artist: "Daft Punk",
+      image_url: "https://example.com/cover2.jpg",
+    };
+
+    mockFetchSuccess(playlist, [track, secondTrack]);
+
+    // Only the first track was successfully submitted.
+    fetch.mockResolvedValueOnce({
+      ok: true,
+      json: async () => [track],
+    });
+
+    render(<PlaylistPage />);
+
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: "Soumettre au vote",
+      })
+    );
+
+    await waitFor(() => {
+      expect(screen.queryByText("Get Lucky")).not.toBeInTheDocument();
+    });
+
+    expect(screen.getByText("Instant Crush")).toBeInTheDocument();
+    expect(screen.getByText("1 morceau")).toBeInTheDocument();
+  });
+
+  test("should display an error when submitting tracks fails", async () => {
+    mockFetchSuccess(playlist, [track]);
+
+    fetch.mockResolvedValueOnce({
+      ok: false,
+      json: async () => ({
+        error: "Impossible de soumettre les morceaux au vote",
+      }),
+    });
+
+    render(<PlaylistPage />);
+
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: "Soumettre au vote",
+      })
+    );
 
     expect(
-      screen.queryByText(
-        "Le vote sera disponible une fois la soirée démarrée."
+      await screen.findByText(
+        "Impossible de soumettre les morceaux au vote"
       )
-    ).not.toBeInTheDocument();
+    ).toBeInTheDocument();
+
+    expect(screen.getByText("Get Lucky")).toBeInTheDocument();
+  });
+
+  test("should disable the button while submitting tracks", async () => {
+    mockFetchSuccess(playlist, [track]);
+
+    let resolveSubmission;
+
+    fetch.mockReturnValueOnce(
+      new Promise((resolve) => {
+        resolveSubmission = resolve;
+      })
+    );
+
+    render(<PlaylistPage />);
+
+    const voteButton = await screen.findByRole("button", {
+      name: "Soumettre au vote",
+    });
+
+    fireEvent.click(voteButton);
+
+    expect(
+      await screen.findByRole("button", {
+        name: "Soumission en cours...",
+      })
+    ).toBeDisabled();
+
+    resolveSubmission({
+      ok: true,
+      json: async () => [track],
+    });
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", {
+          name: "Soumettre au vote",
+        })
+      ).toBeEnabled();
+    });
   });
 
   test("should add a track to the playlist", async () => {

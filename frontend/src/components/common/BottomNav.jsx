@@ -1,11 +1,27 @@
+
 import { NavLink } from "react-router";
 import "./BottomNav.css";
 
-export default function BottomNav({ playlistId }) {
+export default function BottomNav({ playlistId, inviteCode }) {
+  const isGuest = Boolean(inviteCode);
+
+  const proposePath = isGuest
+    ? `/join/${inviteCode}/playlist`
+    : `/playlist/${playlistId}`;
+
+  const votePath = isGuest
+    ? `/join/${inviteCode}/vote`
+    : `/playlist/${playlistId}/vote`;
+
+  const listenPath = isGuest
+    ? `/join/${inviteCode}/playlist`
+    : `/playlist/${playlistId}/playlist`;
+
   return (
     <nav className="bottom-nav">
       <NavLink
-        to={`/playlist/${playlistId}/propose`}
+        to={proposePath}
+        end
         className={({ isActive }) => `nav-item ${isActive ? "active" : ""}`}
       >
         <div className="nav-icon-wrapper">
@@ -15,7 +31,8 @@ export default function BottomNav({ playlistId }) {
       </NavLink>
 
       <NavLink
-        to={`/playlist/${playlistId}/vote`}
+        to={votePath}
+        end
         className={({ isActive }) => `nav-item ${isActive ? "active" : ""}`}
       >
         <div className="nav-icon-wrapper">
@@ -25,7 +42,8 @@ export default function BottomNav({ playlistId }) {
       </NavLink>
 
       <NavLink
-        to={`/playlist/${playlistId}/playlist`}
+        to={listenPath}
+        end
         className={({ isActive }) => `nav-item ${isActive ? "active" : ""}`}
       >
         <div className="nav-icon-wrapper">
