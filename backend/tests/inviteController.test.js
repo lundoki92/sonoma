@@ -1,16 +1,19 @@
 
 import { jest } from "@jest/globals";
 
+// Mocks des services
 const getInvitePlaylistMock = jest.fn();
 const getInviteTracksMock = jest.fn();
 const addInviteTrackMock = jest.fn();
 const joinPlaylistMock = jest.fn();
+const submitInviteTracksMock = jest.fn();
 
 jest.unstable_mockModule("../services/inviteService.js", () => ({
   getInvitePlaylistService: getInvitePlaylistMock,
   getInviteTracksService: getInviteTracksMock,
   addInviteTrackService: addInviteTrackMock,
   joinPlaylistService: joinPlaylistMock,
+  submitInviteTracksToVotingService: submitInviteTracksMock,
 }));
 
 const {
@@ -18,6 +21,7 @@ const {
   getInviteTracksController,
   addInviteTrackController,
   joinPlaylistController,
+  submitInviteTracksToVotingController,
 } = await import("../controllers/inviteController.js");
 
 const VALID_CODE = "123e4567-e89b-12d3-a456-426614174000";
@@ -31,6 +35,7 @@ describe("inviteController", () => {
     getInviteTracksMock.mockReset();
     addInviteTrackMock.mockReset();
     joinPlaylistMock.mockReset();
+    submitInviteTracksMock.mockReset();
 
     req = {
       params: { code: VALID_CODE },
@@ -257,6 +262,80 @@ describe("inviteController", () => {
       expect(res.json).toHaveBeenCalledWith({
         error: "Playlist is closed",
       });
+    });
+  });
+
+  // ---------- SUBMIT INVITE TRACKS TO VOTING ----------
+
+  describe("submitInviteTracksToVotingController", () => {
+    test("should return 404 if the playlist code is invalid", async () => {
+      req.params.code = "invalid-code";
+
+      await submitInviteTracksToVotingController(req, res);
+
+      expect(res.status).toHaveBeenCalledWith(404);
+      expect(res.json).toHaveBeenCalledWith({
+        error: "Playlist not found",
+      });
+
+      expect(submitInviteTracksMock).not.toHaveBeenCalled();
+    });
+
+    test("should submit all proposed tracks belonging to the guest", async () => {
+      const tracks = [
+        { id: 1, title: "Song One", status: "voting" },
+        { id: 2, title: "Song Two", status: "voting" },
+      ];
+
+      submitInviteTracksMock.mockResolvedValue(tracks);
+
+      await submitInviteTracksToVotingController(req, res);
+
+      expect(submitInviteTracksMock).toHaveBeenCalledWith(
+        VALID_CODE,
+        42
+      );
+
+      expect(res.status).toHaveBeenCalledWith(200);
+      expect(res.json).toHaveBeenCalledWith(tracks);
+    });
+
+    test("should return an empty array if the guest has no proposed tracks", async () => {
+      submitInviteTracksMock.mockResolvedValue([]);
+
+      await submitInviteTracksToVotingController(req, res);
+
+      expect(res.status).toHaveBeenCalledWith(200);
+      expect(res.json).toHaveBeenCalledWith([]);
+    });
+
+    test("should return the service error status if available", async () => {
+      submitInviteTracksMock.mockRejectedValue({
+        statusCode: 404,
+        message: "Playlist not found",
+      });
+
+      await submitInviteTracksToVotingController(req, res);
+
+      expect(res.status).toHaveBeenCalledWith(404);
+      expect(res.json).toHaveBeenCalledWith({
+        error: "Playlist not found",
+      });
+    });
+
+    test("should return 500 if an unexpected error occurs", async () => {
+      submitInviteTracksMock.mockRejectedValue(
+        new Error("Database error")
+      );
+
+      await submitInviteTracksToVotingController(req, res);
+
+      expect(res.status).toHaveBeenCalledWith(500);
+      expect(res.json).toHaveBeenCalledWith({
+        error: "Failed to submit tracks to voting",
+      });
+
+      expect(console.error).toHaveBeenCalled();
     });
   });
 

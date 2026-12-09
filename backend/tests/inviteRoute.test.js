@@ -6,6 +6,7 @@ const getInvitePlaylistMock = jest.fn();
 const getInviteTracksMock = jest.fn();
 const addInviteTrackMock = jest.fn();
 const joinPlaylistMock = jest.fn();
+const submitInviteTracksToVotingMock = jest.fn();
 
 // Mock du middleware
 const guestAuthMock = jest.fn();
@@ -15,6 +16,7 @@ jest.unstable_mockModule("../controllers/inviteController.js", () => ({
   getInviteTracksController: getInviteTracksMock,
   addInviteTrackController: addInviteTrackMock,
   joinPlaylistController: joinPlaylistMock,
+  submitInviteTracksToVotingController: submitInviteTracksToVotingMock,
 }));
 
 jest.unstable_mockModule("../middlewares/guestAuth.js", () => ({
@@ -50,37 +52,54 @@ describe("inviteRoute", () => {
   });
 
   test("GET /:code/tracks utilise guestAuth avant getInviteTracksController", () => {
-    const route = routes.find((r) => r.path === "/:code/tracks");
+    const route = routes.find(
+      (r) => r.path === "/:code/tracks" && r.methods.get
+    );
 
     expect(route).toBeDefined();
-    expect(route.methods.get).toBe(true);
     expect(route.handlers).toEqual([
       guestAuthMock,
       getInviteTracksMock,
     ]);
   });
 
-test("POST /:code/tracks utilise guestAuth avant addInviteTrackController", () => {
-  const route = routes.find(
-    (r) => r.path === "/:code/tracks" && r.methods.post
-  );
+  test("POST /:code/tracks utilise guestAuth avant addInviteTrackController", () => {
+    const route = routes.find(
+      (r) => r.path === "/:code/tracks" && r.methods.post
+    );
 
-  expect(route).toBeDefined();
-  expect(route.methods.post).toBe(true);
-  expect(route.handlers).toEqual([
-    guestAuthMock,
-    addInviteTrackMock,
-  ]);
-});
+    expect(route).toBeDefined();
+    expect(route.handlers).toEqual([
+      guestAuthMock,
+      addInviteTrackMock,
+    ]);
+  });
+
+  test("POST /:code/tracks/submit utilise guestAuth avant submitInviteTracksToVotingController", () => {
+    const route = routes.find(
+      (r) =>
+        r.path === "/:code/tracks/submit" &&
+        r.methods.post
+    );
+
+    expect(route).toBeDefined();
+    expect(route.handlers).toEqual([
+      guestAuthMock,
+      submitInviteTracksToVotingMock,
+    ]);
+  });
 
   test("guestAuth protège uniquement les routes réservées aux invités", () => {
     const protectedRoutes = routes.filter(
       (route) =>
-        route.path === "/:code/tracks"
+        route.path === "/:code/tracks" ||
+        route.path === "/:code/tracks/submit"
     );
 
     const publicRoutes = routes.filter(
-      (route) => route.path !== "/:code/tracks"
+      (route) =>
+        route.path !== "/:code/tracks" &&
+        route.path !== "/:code/tracks/submit"
     );
 
     protectedRoutes.forEach((route) => {

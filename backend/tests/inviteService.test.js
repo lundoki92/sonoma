@@ -1,11 +1,12 @@
 
 import { jest } from "@jest/globals";
 
-// mocks models
+// Mocks des modèles
 const getPlaylistByInviteCodeModel = jest.fn();
 const createGuestModel = jest.fn();
 const getGuestTracksByPlaylistModel = jest.fn();
 const addTrackToPlaylistModel = jest.fn();
+const submitProposedTracksToVotingModel = jest.fn();
 
 jest.unstable_mockModule("../models/playlistModel.js", () => ({
   getPlaylistByInviteCodeModel,
@@ -18,14 +19,16 @@ jest.unstable_mockModule("../models/inviteModel.js", () => ({
 jest.unstable_mockModule("../models/trackModel.js", () => ({
   getGuestTracksByPlaylistModel,
   addTrackToPlaylistModel,
+  submitProposedTracksToVotingModel,
 }));
 
-// Import service after mocks
+// Import du service après les mocks
 const {
   getInvitePlaylistService,
   getInviteTracksService,
   addInviteTrackService,
   joinPlaylistService,
+  submitInviteTracksToVotingService,
 } = await import("../services/inviteService.js");
 
 beforeEach(() => {
@@ -59,8 +62,9 @@ describe("getInvitePlaylistService", () => {
 
 // GET INVITE TRACKS
 describe("getInviteTracksService", () => {
-  test("should return the tracks associated with an invite code", async () => {
+  test("should return only the tracks associated with the guest", async () => {
     const playlist = { id: 1, status: "preparing" };
+    const guestId = 5;
     const tracks = [
       { id: 1, title: "Song 1" },
       { id: 2, title: "Song 2" },
@@ -69,10 +73,10 @@ describe("getInviteTracksService", () => {
     getPlaylistByInviteCodeModel.mockResolvedValue(playlist);
     getGuestTracksByPlaylistModel.mockResolvedValue(tracks);
 
-    const result = await getInviteTracksService("invite123");
+    const result = await getInviteTracksService("invite123", guestId);
 
     expect(getPlaylistByInviteCodeModel).toHaveBeenCalledWith("invite123");
-    expect(getGuestTracksByPlaylistModel).toHaveBeenCalledWith(1);
+    expect(getGuestTracksByPlaylistModel).toHaveBeenCalledWith(1, guestId);
     expect(result).toEqual(tracks);
   });
 
@@ -80,7 +84,7 @@ describe("getInviteTracksService", () => {
     getPlaylistByInviteCodeModel.mockResolvedValue(null);
 
     await expect(
-      getInviteTracksService("invalidCode")
+      getInviteTracksService("invalidCode", 5)
     ).rejects.toMatchObject({
       message: "Playlist not found",
       statusCode: 404,
@@ -124,9 +128,9 @@ describe("addInviteTrackService", () => {
     expect(result).toEqual(newTrack);
   });
 
-  test("should add a track with voting status when the playlist is not preparing", async () => {
+  test("should add a track with proposed status when the playlist is not preparing", async () => {
     const playlist = { id: 1, status: "voting" };
-    const newTrack = { id: 10, ...trackData, status: "voting" };
+    const newTrack = { id: 10, ...trackData, status: "proposed" };
 
     getPlaylistByInviteCodeModel.mockResolvedValue(playlist);
     addTrackToPlaylistModel.mockResolvedValue(newTrack);
@@ -140,7 +144,7 @@ describe("addInviteTrackService", () => {
     expect(addTrackToPlaylistModel).toHaveBeenCalledWith(
       1,
       trackData,
-      "voting",
+      "proposed",
       5
     );
 
@@ -161,6 +165,51 @@ describe("addInviteTrackService", () => {
     });
 
     expect(addTrackToPlaylistModel).not.toHaveBeenCalled();
+  });
+});
+
+// SUBMIT PROPOSED TRACKS TO VOTING
+describe("submitInviteTracksToVotingService", () => {
+  test("should submit all proposed tracks belonging to the guest", async () => {
+    const guestId = 5;
+    const tracks = [
+      { id: 1, title: "Song 1", status: "voting" },
+      { id: 2, title: "Song 2", status: "voting" },
+    ];
+
+    getPlaylistByInviteCodeModel.mockResolvedValue({
+      id: 1,
+      status: "voting",
+    });
+
+    submitProposedTracksToVotingModel.mockResolvedValue(tracks);
+
+    const result = await submitInviteTracksToVotingService(
+      "invite123",
+      guestId
+    );
+
+    expect(getPlaylistByInviteCodeModel).toHaveBeenCalledWith("invite123");
+
+    expect(submitProposedTracksToVotingModel).toHaveBeenCalledWith(
+      1,
+      guestId
+    );
+
+    expect(result).toEqual(tracks);
+  });
+
+  test("should throw a 404 error when the invite code is invalid", async () => {
+    getPlaylistByInviteCodeModel.mockResolvedValue(null);
+
+    await expect(
+      submitInviteTracksToVotingService("invalidCode", 5)
+    ).rejects.toMatchObject({
+      message: "Playlist not found",
+      statusCode: 404,
+    });
+
+    expect(submitProposedTracksToVotingModel).not.toHaveBeenCalled();
   });
 });
 

@@ -4,6 +4,7 @@ import { jest } from "@jest/globals";
 // Mocks des contrôleurs
 const getTracksByPlaylistMock = jest.fn();
 const addTrackToPlaylistMock = jest.fn();
+const submitTracksToVotingMock = jest.fn();
 
 // Mock du middleware auth
 const authMock = jest.fn();
@@ -11,6 +12,7 @@ const authMock = jest.fn();
 jest.unstable_mockModule("../controllers/trackController.js", () => ({
   getTracksByPlaylistController: getTracksByPlaylistMock,
   addTrackToPlaylistController: addTrackToPlaylistMock,
+  submitTracksToVotingController: submitTracksToVotingMock,
 }));
 
 jest.unstable_mockModule("../middlewares/auth.js", () => ({
@@ -52,8 +54,22 @@ describe("trackRoute", () => {
     ]);
   });
 
+  test("POST /:playlistId/tracks/submit utilise auth avant submitTracksToVotingController", () => {
+    const route = routes.find(
+      (r) =>
+        r.path === "/:playlistId/tracks/submit" &&
+        r.methods.post
+    );
+
+    expect(route).toBeDefined();
+    expect(route.handlers).toEqual([
+      authMock,
+      submitTracksToVotingMock,
+    ]);
+  });
+
   test("toutes les routes sont protégées par auth", () => {
-    expect(routes).toHaveLength(2);
+    expect(routes).toHaveLength(3);
 
     routes.forEach((route) => {
       expect(route.handlers[0]).toBe(authMock);
