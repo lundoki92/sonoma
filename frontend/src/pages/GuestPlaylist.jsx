@@ -1,8 +1,10 @@
+
 import { useEffect, useState } from "react";
 import { useParams } from "react-router";
 import SearchMusic from "../components/SearchMusic";
 import Header from "../components/common/Header";
 import BottomNav from "../components/common/BottomNav";
+import Button from "../components/common/Button";
 import { PARTY_STATUS } from "../utils/statusLabels.js";
 import "./Playlist.css";
 
@@ -14,6 +16,7 @@ function GuestPlaylistPage() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [pseudo, setPseudo] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
   // Le pseudo choisi à l'arrivée est gardé en stockage local.
   useEffect(() => {
@@ -83,6 +86,43 @@ function GuestPlaylistPage() {
     }
   }
 
+  // Submit all proposed tracks belonging to the current guest.
+  async function handleSubmitTracks() {
+    try {
+      setError("");
+      setSubmitting(true);
+
+      // Send all the guest's proposed tracks to voting.
+      const response = await fetch(
+        `/api/invite/${code}/tracks/submit`,
+        {
+          method: "POST",
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          data.error || "Impossible de soumettre les morceaux au vote"
+        );
+      }
+
+      // Remove only the tracks successfully submitted.
+      const submittedTrackIds = new Set(
+        data.map((track) => track.id)
+      );
+
+      setTracks((previous) =>
+        previous.filter((track) => !submittedTrackIds.has(track.id))
+      );
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
   if (loading) {
     return (
       <main className="playlist-page">
@@ -114,7 +154,12 @@ function GuestPlaylistPage() {
 
   return (
     <div className="playlist-page">
-      <Header variant="guest" sessionTitle={playlist.name} userPseudo={pseudo} backTo={`/join/${code}`} />
+      <Header
+        variant="guest"
+        sessionTitle={playlist.name}
+        userPseudo={pseudo}
+        backTo={`/join/${code}`}
+      />
 
       <main className="playlist-content playlist-content--with-nav">
         <div className="app-meta-row">
@@ -178,6 +223,15 @@ function GuestPlaylistPage() {
             </ul>
           )}
         </section>
+
+        {/* Submit all proposed tracks to voting */}
+        <div className="playlist-actions">
+          <Button
+            text={submitting ? "Soumission en cours..." : "Soumettre au vote"}
+            onClick={handleSubmitTracks}
+            disabled={submitting}
+          />
+        </div>
       </main>
 
       {/* Mêmes onglets que chez l'hôte ; leurs routes arrivent plus tard. */}
