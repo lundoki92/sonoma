@@ -58,6 +58,8 @@ describe("VoteTab", () => {
       title: "Get Lucky",
       artist: "Daft Punk",
       image_url: "https://example.com/get-lucky.jpg",
+      added_by: "Alice",
+      vote_count: 1,
       voted: true,
     },
     {
@@ -65,6 +67,8 @@ describe("VoteTab", () => {
       title: "One More Time",
       artist: "Daft Punk",
       image_url: null,
+      added_by: "Bob",
+      vote_count: 2,
       voted: false,
     },
   ];
@@ -246,6 +250,13 @@ describe("VoteTab", () => {
     expect(screen.getByText("Pochette")).toBeInTheDocument();
   });
 
+  test("should display the number of votes received by each track", async () => {
+    await renderLoadedPage();
+
+    expect(screen.getByText("1 vote")).toBeInTheDocument();
+    expect(screen.getByText("2 votes")).toBeInTheDocument();
+  });
+
   test("should display the number of tracks voted by the current user", async () => {
     await renderLoadedPage();
 
@@ -300,7 +311,7 @@ describe("VoteTab", () => {
     ).toBeInTheDocument();
   });
 
-  test("should submit a vote for a track", async () => {
+  test("should submit a vote for a track and increase its vote count", async () => {
     await renderLoadedPage();
 
     fetch.mockResolvedValueOnce({
@@ -334,6 +345,8 @@ describe("VoteTab", () => {
           name: "Retirer mon vote pour One More Time",
         })
       ).toHaveAttribute("aria-pressed", "true");
+
+      expect(screen.getByText("3 votes")).toBeInTheDocument();
     });
 
     expect(
@@ -341,7 +354,7 @@ describe("VoteTab", () => {
     ).toBeInTheDocument();
   });
 
-  test("should remove a vote from a track", async () => {
+  test("should remove a vote from a track and decrease its vote count", async () => {
     await renderLoadedPage();
 
     fetch.mockResolvedValueOnce({
@@ -375,6 +388,8 @@ describe("VoteTab", () => {
           name: "Voter pour Get Lucky",
         })
       ).toHaveAttribute("aria-pressed", "false");
+
+      expect(screen.getByText("0 votes")).toBeInTheDocument();
     });
 
     expect(
@@ -416,7 +431,7 @@ describe("VoteTab", () => {
     );
   });
 
-  test("should display an error when voting fails", async () => {
+  test("should display an error when voting fails without changing the vote count", async () => {
     await renderLoadedPage();
 
     fetch.mockResolvedValueOnce({
@@ -441,6 +456,8 @@ describe("VoteTab", () => {
         name: "Voter pour One More Time",
       })
     ).toHaveAttribute("aria-pressed", "false");
+
+    expect(screen.getByText("2 votes")).toBeInTheDocument();
   });
 
   test("should disable the vote button while the request is pending", async () => {
@@ -479,6 +496,8 @@ describe("VoteTab", () => {
           name: "Retirer mon vote pour One More Time",
         })
       ).toBeEnabled();
+
+      expect(screen.getByText("3 votes")).toBeInTheDocument();
     });
   });
 
@@ -515,6 +534,8 @@ describe("VoteTab", () => {
           name: "Retirer mon vote pour One More Time",
         })
       ).toBeEnabled();
+
+      expect(screen.getByText("3 votes")).toBeInTheDocument();
     });
   });
 });

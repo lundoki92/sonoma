@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from "react";
 import { useParams } from "react-router";
 import Header from "../components/common/Header";
@@ -102,9 +103,27 @@ export default function VoteTab() {
       }
 
       setTracks((previousTracks) =>
-        previousTracks.map((track) =>
-          track.id === trackId ? { ...track, voted: data.voted } : track,
-        ),
+        previousTracks.map((track) => {
+          if (track.id !== trackId) {
+            return track;
+          }
+
+          const wasVoted = Boolean(track.voted);
+          const isVoted = Boolean(data.voted);
+
+          // Update the vote count only if the vote status actually changed.
+          let voteCount = Number(track.vote_count) || 0;
+
+          if (wasVoted !== isVoted) {
+            voteCount += isVoted ? 1 : -1;
+          }
+
+          return {
+            ...track,
+            voted: isVoted,
+            vote_count: Math.max(0, voteCount),
+          };
+        }),
       );
     } catch (err) {
       setError(err.message);
