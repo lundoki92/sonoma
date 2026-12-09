@@ -2,8 +2,12 @@
 
 import pool from "../server/db.js";
 
-// Morceaux votables d'une playlist + statut "voted" pour un host
-export async function getVotingTracksByPlaylist({ playlistId, hostId }) {
+// Morceaux votables d'une playlist + statut "voted" du votant
+export async function getVotingTracksByPlaylist({
+  playlistId,
+  hostId = null,
+  guestId = null,
+}) {
   const result = await pool.query(
     `SELECT
        t.id,
@@ -12,13 +16,20 @@ export async function getVotingTracksByPlaylist({ playlistId, hostId }) {
        t.image_url,
        t.status,
        EXISTS (
-         SELECT 1 FROM votes v
-         WHERE v.track_id = t.id AND v.host_id = $2
+         SELECT 1
+         FROM votes v
+         WHERE v.track_id = t.id
+           AND v.playlist_id = $1
+           AND (
+             ($2::int IS NOT NULL AND v.host_id = $2)
+             OR
+             ($3::int IS NOT NULL AND v.guest_id = $3)
+           )
        ) AS voted
      FROM tracks t
      WHERE t.playlist_id = $1
        AND t.status = 'voting'`,
-    [playlistId, hostId],
+    [playlistId, hostId, guestId],
   );
   return result.rows;
 }
@@ -73,12 +84,13 @@ export async function findVoteByVoterAndTrack({
 }
 
 // Supprime le vote d'un host OU d'un invité pour un morceau
-export async function deleteVote({ 
+export async function deleteVote({
   trackId,
   playlistId,
-  hostId = null, 
-  guestId = null }) {
- await pool.query(
+  hostId = null,
+  guestId = null,
+}) {
+  await pool.query(
     `DELETE FROM votes
      WHERE track_id = $1
        AND playlist_id = $2
@@ -92,12 +104,13 @@ export async function deleteVote({
 }
 
 // Crée un vote pour un host OU un invité
-export async function createVote({ 
+export async function createVote({
   trackId,
   playlistId,
-  hostId = null, 
-  guestId = null }) {
-const result = await pool.query(
+  hostId = null,
+  guestId = null,
+}) {
+  const result = await pool.query(
     `INSERT INTO votes (
        track_id,
        playlist_id,
