@@ -235,7 +235,7 @@ function GuestPlaylistPage() {
       </main>
 
       {/* Mêmes onglets que chez l'hôte ; leurs routes arrivent plus tard. */}
-      <BottomNav playlistId={playlist.id} />
+      <BottomNav playlistId={playlist.id} inviteCode={code} />
     </div>
   );
 }

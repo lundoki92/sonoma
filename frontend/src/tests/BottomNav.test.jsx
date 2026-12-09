@@ -10,7 +10,15 @@ function renderBottomNav(playlistId, initialPath) {
     <MemoryRouter initialEntries={[initialPath]}>
       <Routes>
         <Route
-          path="/playlist/:id/:tab"
+          path="/playlist/:id"
+          element={<BottomNav playlistId={playlistId} />}
+        />
+        <Route
+          path="/playlist/:id/vote"
+          element={<BottomNav playlistId={playlistId} />}
+        />
+        <Route
+          path="/playlist/:id/playlist"
           element={<BottomNav playlistId={playlistId} />}
         />
       </Routes>
@@ -20,7 +28,7 @@ function renderBottomNav(playlistId, initialPath) {
 
 describe("BottomNav", () => {
   test("should display the three navigation links", () => {
-    renderBottomNav(123, "/playlist/123/propose");
+    renderBottomNav(123, "/playlist/123");
 
     expect(screen.getByRole("link", { name: "Proposer" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Voter" })).toBeInTheDocument();
@@ -28,10 +36,10 @@ describe("BottomNav", () => {
   });
 
   test("should generate the correct navigation URLs", () => {
-    renderBottomNav(123, "/playlist/123/propose");
+    renderBottomNav(123, "/playlist/123");
 
     expect(screen.getByRole("link", { name: "Proposer" }))
-      .toHaveAttribute("href", "/playlist/123/propose");
+      .toHaveAttribute("href", "/playlist/123");
 
     expect(screen.getByRole("link", { name: "Voter" }))
       .toHaveAttribute("href", "/playlist/123/vote");
@@ -40,8 +48,8 @@ describe("BottomNav", () => {
       .toHaveAttribute("href", "/playlist/123/playlist");
   });
 
-  test("should mark Proposer as active on the propose route", () => {
-    renderBottomNav(123, "/playlist/123/propose");
+  test("should mark Proposer as active on the playlist route", () => {
+    renderBottomNav(123, "/playlist/123");
 
     expect(screen.getByRole("link", { name: "Proposer" }))
       .toHaveClass("active");
@@ -74,10 +82,10 @@ describe("BottomNav", () => {
   });
 
   test("should use the provided playlist ID in every link", () => {
-    renderBottomNav("abc123", "/playlist/abc123/propose");
+    renderBottomNav("abc123", "/playlist/abc123");
 
     expect(screen.getByRole("link", { name: "Proposer" }))
-      .toHaveAttribute("href", "/playlist/abc123/propose");
+      .toHaveAttribute("href", "/playlist/abc123");
 
     expect(screen.getByRole("link", { name: "Voter" }))
       .toHaveAttribute("href", "/playlist/abc123/vote");
