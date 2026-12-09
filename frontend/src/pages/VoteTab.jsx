@@ -1,10 +1,10 @@
-
 import { useEffect, useState } from "react";
 import { useParams } from "react-router";
 import Header from "../components/common/Header";
 import BottomNav from "../components/common/BottomNav";
 import { useAuth } from "../context/AuthContext.jsx";
 import "./VoteTab.css";
+import TrackVoteCard from "../components/common/TrackVoteCard";
 
 export default function VoteTab() {
   const { id, code } = useParams();
@@ -21,7 +21,7 @@ export default function VoteTab() {
   const [pendingTracks, setPendingTracks] = useState([]);
 
   const pseudo = isGuest
-    ? localStorage.getItem("guest_name") ?? ""
+    ? (localStorage.getItem("guest_name") ?? "")
     : user?.username;
 
   // Load the playlist and the tracks available for voting.
@@ -97,23 +97,19 @@ export default function VoteTab() {
 
       if (!response.ok) {
         throw new Error(
-          data.message || data.error || "Impossible d'enregistrer ton vote"
+          data.message || data.error || "Impossible d'enregistrer ton vote",
         );
       }
 
       setTracks((previousTracks) =>
         previousTracks.map((track) =>
-          track.id === trackId
-            ? { ...track, voted: data.voted }
-            : track
-        )
+          track.id === trackId ? { ...track, voted: data.voted } : track,
+        ),
       );
     } catch (err) {
       setError(err.message);
     } finally {
-      setPendingTracks((previous) =>
-        previous.filter((id) => id !== trackId)
-      );
+      setPendingTracks((previous) => previous.filter((id) => id !== trackId));
     }
   }
 
@@ -128,9 +124,7 @@ export default function VoteTab() {
   if (!playlist) {
     return (
       <main className="playlist-page">
-        <p className="app-status">
-          {error || "Soirée introuvable"}
-        </p>
+        <p className="app-status">{error || "Soirée introuvable"}</p>
       </main>
     );
   }
@@ -169,44 +163,14 @@ export default function VoteTab() {
             </p>
           ) : (
             <div className="tracks-grid">
-              {tracks.map((track) => {
-                const isPending = pendingTracks.includes(track.id);
-
-                return (
-                  <div key={track.id} className="track-card">
-                    <div className="track-cover-placeholder">
-                      {track.image_url ? (
-                        <img
-                          src={track.image_url}
-                          alt={`Pochette de ${track.title}`}
-                        />
-                      ) : (
-                        <span>Pochette</span>
-                      )}
-
-                      <button
-                        type="button"
-                        onClick={() => toggleVote(track.id)}
-                        className={`heart-btn ${track.voted ? "voted" : ""}`}
-                        disabled={isPending}
-                        aria-label={
-                          track.voted
-                            ? `Retirer mon vote pour ${track.title}`
-                            : `Voter pour ${track.title}`
-                        }
-                        aria-pressed={Boolean(track.voted)}
-                      >
-                        ♥
-                      </button>
-                    </div>
-
-                    <div className="track-details">
-                      <h3 className="track-title">{track.title}</h3>
-                      <p className="track-artist">{track.artist}</p>
-                    </div>
-                  </div>
-                );
-              })}
+              {tracks.map((track) => (
+                <TrackVoteCard
+                  key={track.id}
+                  track={track}
+                  onToggleVote={() => toggleVote(track.id)}
+                  isPending={pendingTracks.includes(track.id)}
+                />
+              ))}
             </div>
           )}
         </div>
