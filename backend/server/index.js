@@ -19,7 +19,7 @@ app.use(cookieParser());        // lit les cookies → req.cookies
 // Allow requests from the frontend running on Vite.
 app.use(
   cors({
-    origin: "http://127.0.0.1:5173",
+    origin: process.env.FRONTEND_URL,
   }),
 );
 
