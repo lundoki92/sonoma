@@ -82,7 +82,7 @@ describe("SearchMusic", () => {
     expect(screen.getByText("Daft Punk")).toBeInTheDocument();
 
     expect(fetch).toHaveBeenCalledWith(
-      expect.stringContaining("/api/music/search?q=Daft%20Punk")
+      expect.stringContaining("api/music/search?q=Daft%20Punk")
     );
   });
 
