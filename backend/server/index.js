@@ -19,9 +19,28 @@ app.use(cookieParser());        // lit les cookies → req.cookies
 // Allow requests from the frontend running on Vite.
 app.use(
   cors({
-    origin: "http://127.0.0.1:5173",
+    origin: process.env.FRONTEND_URL,
   }),
 );
+
+// Check the health of the server and its database connection.
+app.get("/health", async (req, res) => {
+  try {
+    // Execute a simple query to verify the database connection.
+    await db.query("SELECT 1");
+
+    return res.status(200).json({
+      status: "ok",
+      database: "connected",
+    });
+  } catch {
+    // Return a service unavailable status if the database is unreachable.
+    return res.status(503).json({
+      status: "error",
+      database: "disconnected",
+    });
+  }
+});
 
 // Register playlist endpoints.
 // Example: POST /api/playlists

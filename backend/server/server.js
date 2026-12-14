@@ -1,6 +1,6 @@
 import { app } from './index.js';
 
-const required = ['JWT_SECRET', 'SPOTIFY_CLIENT_ID', 'SPOTIFY_CLIENT_SECRET'];
+const required = ['JWT_SECRET', 'SPOTIFY_CLIENT_ID', 'SPOTIFY_CLIENT_SECRET', 'FRONTEND_URL'];
 const missing = required.filter(k => !process.env[k]);
 
 if (missing.length > 0) {
@@ -10,6 +10,7 @@ if (missing.length > 0) {
 }
 
 const port = process.env.PORT ?? 3000;
+const db_host = process.env.DB_HOST ?? 'localhost';
 app.listen(port, () => {
-	console.log(`API Lovelace Factory sur http://localhost:${port}`);
+	console.log(`API Lovelace Factory sur http://${db_host}:${port}`);
 });
