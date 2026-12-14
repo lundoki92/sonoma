@@ -10,7 +10,8 @@ if (missing.length > 0) {
 }
 
 const port = process.env.PORT ?? 3000;
-const db_host = process.env.DB_HOST ?? 'localhost';
-app.listen(port, () => {
-	console.log(`API Lovelace Factory sur http://${db_host}:${port}`);
+const serverUrl = process.env.RENDER_EXTERNAL_URL ?? `http://localhost:${port}`;
+
+app.listen(port, '0.0.0.0', () => {
+  console.log(`API Sonoma sur ${serverUrl}`);
 });
