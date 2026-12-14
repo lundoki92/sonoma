@@ -33,7 +33,7 @@ function SearchMusic({ onAddTrack, tracks = [] }) {
     try {
       // Send the search query to the backend
       const response = await fetch(
-        `${API_URL}/api/music/search?q=${encodeURIComponent(search.trim())}`
+        `${API_URL}api/music/search?q=${encodeURIComponent(search.trim())}`
       );
 
       // Check if the request was successful
