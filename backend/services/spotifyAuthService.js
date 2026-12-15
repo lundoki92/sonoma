@@ -46,3 +46,34 @@ export function createSpotifyAuthorizationUrl(userId) {
 //jwt.sign() creates a temporary signed token containing the Sonoma user's ID.
 //URLSearchParams() properly builds the parameters for the Spotify authorization URL.
 //scope defines the permissions requested from the user.
+
+
+
+export async function refreshSpotifyToken(refreshToken) {
+  const credentials = Buffer.from(
+    `${process.env.SPOTIFY_CLIENT_ID}:${process.env.SPOTIFY_CLIENT_SECRET}`
+  ).toString("base64");
+
+  const response = await fetch(
+    "https://accounts.spotify.com/api/token",
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Basic ${credentials}`,
+        "Content-Type": "application/x-www-form-urlencoded",
+      },
+      body: new URLSearchParams({
+        grant_type: "refresh_token",
+        refresh_token: refreshToken,
+      }),
+    }
+  );
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error("Impossible de renouveler le token Spotify");
+  }
+
+  return data;
+}
