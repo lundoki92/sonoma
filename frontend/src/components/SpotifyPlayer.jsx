@@ -62,7 +62,8 @@ export default function SpotifyPlayer({
   useEffect(() => {
     let cancelled = false;
 
-    const previousCallback = window.onSpotifyWebPlaybackSDKReady;
+    const previousCallback =
+      window.onSpotifyWebPlaybackSDKReady;
 
     function initializePlayer() {
       if (
@@ -88,14 +89,21 @@ export default function SpotifyPlayer({
       });
 
       player.addListener("ready", ({ device_id }) => {
+        console.log("Spotify READY :", device_id);
+
         deviceIdRef.current = device_id;
         setIsReady(true);
         setPlayerError("");
       });
 
-      player.addListener("not_ready", () => {
-        deviceIdRef.current = null;
-        setIsReady(false);
+      player.addListener("not_ready", ({ device_id }) => {
+        console.warn("Spotify NOT READY :", device_id);
+
+        if (deviceIdRef.current === device_id) {
+          deviceIdRef.current = null;
+          setIsReady(false);
+          setIsPlaying(false);
+        }
       });
 
       player.addListener("player_state_changed", (state) => {
@@ -119,20 +127,25 @@ export default function SpotifyPlayer({
       });
 
       player.addListener("initialization_error", ({ message }) => {
+        console.error("Spotify initialization error :", message);
         setPlayerError(message);
       });
 
       player.addListener("authentication_error", ({ message }) => {
+        console.error("Spotify authentication error :", message);
         setPlayerError(message);
       });
 
       player.addListener("account_error", ({ message }) => {
+        console.error("Spotify account error :", message);
+
         setPlayerError(
           message || "Un compte Spotify Premium est nécessaire."
         );
       });
 
       player.addListener("playback_error", ({ message }) => {
+        console.error("Spotify playback error :", message);
         setPlayerError(message);
       });
 
@@ -140,7 +153,13 @@ export default function SpotifyPlayer({
 
       player.connect().then((connected) => {
         if (!connected && !cancelled) {
-          setPlayerError("Impossible de connecter le lecteur Spotify.");
+          setPlayerError(
+            "Impossible de connecter le lecteur Spotify."
+          );
+        }
+      }).catch((error) => {
+        if (!cancelled) {
+          setPlayerError(error.message);
         }
       });
     }
@@ -149,7 +168,6 @@ export default function SpotifyPlayer({
     if (window.Spotify) {
       initializePlayer();
     } else {
-      // Le callback doit être défini avant le chargement du SDK
       window.onSpotifyWebPlaybackSDKReady = initializePlayer;
 
       let script = document.querySelector(
@@ -163,7 +181,9 @@ export default function SpotifyPlayer({
 
         script.onerror = () => {
           if (!cancelled) {
-            setPlayerError("Impossible de charger le SDK Spotify.");
+            setPlayerError(
+              "Impossible de charger le SDK Spotify."
+            );
           }
         };
 
@@ -174,7 +194,9 @@ export default function SpotifyPlayer({
     return () => {
       cancelled = true;
 
-      if (window.onSpotifyWebPlaybackSDKReady === initializePlayer) {
+      if (
+        window.onSpotifyWebPlaybackSDKReady === initializePlayer
+      ) {
         window.onSpotifyWebPlaybackSDKReady = previousCallback;
       }
 
@@ -198,7 +220,8 @@ export default function SpotifyPlayer({
           setIsPlaying(!state.paused);
         }
       } catch {
-        // Une erreur ponctuelle de synchronisation n'interrompt pas le lecteur.
+        // Une erreur ponctuelle de synchronisation
+        // n'interrompt pas le lecteur.
       }
     }, 500);
 
@@ -208,8 +231,15 @@ export default function SpotifyPlayer({
   // Lancer un morceau précis
   async function playTrack(index) {
     const track = tracksRef.current[index];
+    const player = playerRef.current;
+    const deviceId = deviceIdRef.current;
 
-    if (!track?.spotify_uri || !deviceIdRef.current) {
+    if (!track?.spotify_uri) {
+      setPlayerError("Ce morceau ne possède pas de Spotify URI.");
+      return;
+    }
+
+    if (!player || !deviceId || !isReady) {
       setPlayerError("Le lecteur Spotify n'est pas encore prêt.");
       return;
     }
@@ -217,15 +247,61 @@ export default function SpotifyPlayer({
     try {
       setPlayerError("");
 
-      // Important : appeler activateElement directement depuis le clic
-      const activation = playerRef.current.activateElement();
+      // Activer le lecteur directement depuis le clic
+      const activation = player.activateElement();
 
       await activation;
 
       const token = await getSpotifyToken();
 
+      // Vérifier que Spotify connaît toujours notre appareil
+      const devicesResponse = await fetch(
+        "https://api.spotify.com/v1/me/player/devices",
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+
+      const devicesData = await devicesResponse.json();
+
+      if (!devicesResponse.ok) {
+        throw new Error(
+          devicesData.error?.message ||
+          "Impossible de vérifier les appareils Spotify."
+        );
+      }
+
+      console.log(
+        "Appareils Spotify disponibles :",
+        devicesData.devices
+      );
+
+      // Vérifier que le lecteur n'a pas changé entre-temps
+      if (
+        playerRef.current !== player ||
+        deviceIdRef.current !== deviceId
+      ) {
+        throw new Error(
+          "Le lecteur Spotify a changé. Réessaie dans quelques secondes."
+        );
+      }
+
+      const deviceExists = devicesData.devices?.some(
+        (device) => device.id === deviceId
+      );
+
+      if (!deviceExists) {
+        throw new Error(
+          "Spotify ne reconnaît plus le lecteur Sonoma. " +
+          "Attends sa reconnexion avant de relancer la musique."
+        );
+      }
+
+      // Envoyer la commande de lecture à Spotify
       const response = await fetch(
-        `https://api.spotify.com/v1/me/player/play?device_id=${encodeURIComponent(deviceIdRef.current)}`,
+        `https://api.spotify.com/v1/me/player/play?device_id=${encodeURIComponent(deviceId)}`,
         {
           method: "PUT",
           headers: {
@@ -241,6 +317,8 @@ export default function SpotifyPlayer({
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
 
+        console.error("Erreur Spotify play :", errorData);
+
         throw new Error(
           errorData.error?.message ||
           "Spotify n'a pas réussi à lancer ce morceau."
@@ -249,10 +327,12 @@ export default function SpotifyPlayer({
 
       setCurrentIndex(index);
     } catch (error) {
+      console.error("Erreur lecture Spotify :", error);
       setPlayerError(error.message);
     }
   }
 
+  // Lecture / pause
   async function togglePlayback() {
     if (!playerRef.current || !isReady) {
       setPlayerError("Le lecteur Spotify n'est pas encore prêt.");
@@ -274,10 +354,13 @@ export default function SpotifyPlayer({
     }
   }
 
+  // Morceau suivant
   function playNext() {
-    if (tracks.length < 2) return;
+    if (tracksRef.current.length < 2) return;
 
-    const nextIndex = (currentIndex + 1) % tracks.length;
+    const nextIndex =
+      (currentIndex + 1) % tracksRef.current.length;
+
     playTrack(nextIndex);
   }
 
@@ -291,7 +374,9 @@ export default function SpotifyPlayer({
   }
 
   const progress =
-    duration > 0 ? Math.min((position / duration) * 100, 100) : 0;
+    duration > 0
+      ? Math.min((position / duration) * 100, 100)
+      : 0;
 
   return (
     <div className="spotify-player">
