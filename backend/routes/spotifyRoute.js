@@ -10,10 +10,11 @@ import { auth } from "../middlewares/auth.js";
 
 const spotifyRoute = Router();
 
-//Connect a Spotify account
+// Start Spotify authentication.
+// The user must be logged in to Sonoma.
 spotifyRoute.get("/connect", auth, connectSpotify);
 
-//Handle the authorization response from Spotify.
+// Spotify redirects the user here after authorization.
 spotifyRoute.get("/callback", spotifyCallback);
 
 //- Retrieve a valid access token, automatically refreshing it when necessary (useful for the Spotify player in your frontend)
