@@ -10,6 +10,7 @@ import db from './db.js';
 import { authRouter } from '../routes/authRoute.js';
 import { errorsManagement } from '../middlewares/errors.js';
 import inviteRoute from "../routes/inviteRoute.js";
+import spotifyRoute from "../routes/spotifyRoute.js";
 export const app = express();
 app.use(helmet());
 
@@ -74,5 +75,7 @@ app.use("/api/playlists", voteRoute);
 // app.listen(process.env.PORT);
 
 app.use('/api/auth', authRouter);
+
+app.use("/api/spotify", spotifyRoute);
 
 app.use(errorsManagement);        
