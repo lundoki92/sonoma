@@ -13,7 +13,6 @@ export async function guestAuth(req, res, next) {
     req.guest = guest;
     next();
   } catch (error) {
-    console.error("guestAuth error:", error);
-    res.status(500).json({ error: "Server error" });
+    next(error);
   }
 }
