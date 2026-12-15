@@ -68,7 +68,6 @@ export default function PartyLayout() {
     };
   }, [playlistId]);
 
-  const currentTrack = tracks[currentTrackIndex] ?? null;
 
   if (loading) {
     return (
