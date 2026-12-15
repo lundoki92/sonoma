@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router";
 import Header from "../components/common/Header";
 import ExplanationText from "../components/common/ExplanationText";
@@ -6,6 +6,7 @@ import Button from "../components/common/Button";
 import { Champ } from "../components/Champ.jsx";
 import "./Auth.css";
 import "./CreatePlaylist.css";
+
 
 
 function CreatePlaylist() {
@@ -16,6 +17,54 @@ function CreatePlaylist() {
   const [playlist, setPlaylist] = useState(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [spotifyConnected, setSpotifyConnected] = useState(false);
+
+
+useEffect(() => {
+
+  const params = new URLSearchParams(
+    window.location.search
+  );
+
+  // Check whether Spotify authorization succeeded.
+  if (params.get("spotify") === "connected") {
+    setSpotifyConnected(true);
+  }
+
+  if (params.get("spotify") === "error") {
+    setError("Spotify connection failed.");
+  }
+
+  // Restore the playlist draft.
+  const savedDraft =
+    sessionStorage.getItem("playlistDraft");
+
+  if (savedDraft) {
+
+    try {
+      const draft = JSON.parse(savedDraft);
+
+      setName(draft.name ?? "");
+      setDateTime(draft.dateTime ?? "");
+
+    } catch {
+      sessionStorage.removeItem("playlistDraft");
+    }
+
+    sessionStorage.removeItem("playlistDraft");
+  }
+
+  // Remove the Spotify parameter from the URL.
+  if (params.has("spotify")) {
+    window.history.replaceState(
+      {},
+      document.title,
+      window.location.pathname
+    );
+  }
+
+}, []);
+
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -95,6 +144,16 @@ function CreatePlaylist() {
             </p>
           )}
 
+          <button
+            type="button"
+            onClick={handleSpotifyConnect}
+            className="spotify-connect-button"
+          >
+            {spotifyConnected
+              ? "✓ Spotify connecté"
+              : "Connecter mon compte Spotify"}
+          </button>
+
           <Button
             type="submit"
             disabled={loading}
@@ -113,6 +172,21 @@ function CreatePlaylist() {
       </main>
     </div>
   );
+}
+
+function handleSpotifyConnect() {
+
+  // Save the current playlist draft.
+  sessionStorage.setItem(
+    "playlistDraft",
+    JSON.stringify({
+      name,
+      dateTime,
+    })
+  );
+
+  // Redirect to the backend Spotify connection route.
+  window.location.assign("/api/spotify/connect");
 }
 
 export default CreatePlaylist;
