@@ -6,9 +6,29 @@ import * as voteService from "../services/voteService.js";
 export async function getVotingTracks(req, res) {
   try {
     const { playlistId } = req.params;
-    const hostId = 4; // TODO: remplacer par l'utilisateur authentifié
+    const hostId = req.user.id;
 
-    const tracks = await voteService.getVotingTracks({ playlistId, hostId });
+    const tracks = await voteService.getVotingTracks({
+      playlistId,
+      hostId,
+    });
+
+    return res.status(200).json(tracks);
+  } catch (error) {
+    return handleVoteError(error, res);
+  }
+}
+
+export async function getGuestVotingTracks(req, res) {
+  try {
+    const playlistId = req.guest.playlist_id;
+    const guestId = req.guest.id;
+
+    const tracks = await voteService.getVotingTracks({
+      playlistId,
+      guestId,
+    });
+
     return res.status(200).json(tracks);
   } catch (error) {
     return handleVoteError(error, res);
@@ -18,13 +38,14 @@ export async function getVotingTracks(req, res) {
 export async function toggleHostVote(req, res) {
   try {
     const { playlistId, trackId } = req.params;
-    const hostId = 4; // TODO: remplacer par l'utilisateur authentifié
+    const hostId = req.user.id;
 
     const result = await voteService.toggleVote({
       playlistId,
       trackId,
       hostId,
     });
+
     return res.status(result.voted ? 201 : 200).json(result);
   } catch (error) {
     return handleVoteError(error, res);
@@ -33,14 +54,16 @@ export async function toggleHostVote(req, res) {
 
 export async function toggleGuestVote(req, res) {
   try {
-    const { playlistId, trackId } = req.params;
-    const { guestId } = req.body;
+    const { trackId } = req.params;
+    const playlistId = req.guest.playlist_id;
+    const guestId = req.guest.id;
 
     const result = await voteService.toggleVote({
       playlistId,
       trackId,
       guestId,
     });
+
     return res.status(result.voted ? 201 : 200).json(result);
   } catch (error) {
     return handleVoteError(error, res);

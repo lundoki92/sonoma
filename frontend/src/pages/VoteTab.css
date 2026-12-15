@@ -1,7 +1,10 @@
+
 .vote-container {
   display: flex;
   flex-direction: column;
   gap: 24px;
+  width: 100%;
+  box-sizing: border-box;
   padding-bottom: 24px;
 }
 
@@ -53,49 +56,72 @@
 /* Grid layout */
 .tracks-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr));
   gap: 12px;
+  width: 100%;
 }
 
 .track-card {
+  min-width: 0;
+  overflow: hidden;
   background-color: #18181b;
   border: 1px solid #27272a;
-  border-radius: 12px;
-  padding: 12px;
+  border-radius: 34px;
+  padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 0;
 }
 
 .track-cover-placeholder {
+  position: relative;
   width: 100%;
-  height: 96px;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  flex-shrink: 0;
   background-color: #27272a;
-  border-radius: 8px;
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 12px;
   color: #71717a;
-  position: relative;
 }
 
+/* Album covers */
+.track-cover-placeholder img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+/* Vote button */
 .heart-btn {
   position: absolute;
   bottom: 8px;
   right: 8px;
-  width: 28px;
-  height: 28px;
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
   border: 1px solid #3f3f46;
-  background-color: #18181b;
+  background-color: rgba(24, 24, 27, 0.9);
   color: #a1a1aa;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  font-size: 12px;
+  font-size: 16px;
   transition: all 0.2s ease;
+}
+
+.heart-btn:hover {
+  transform: scale(1.08);
+}
+
+.heart-btn:disabled {
+  opacity: 0.5;
+  cursor: wait;
 }
 
 .heart-btn.voted {
@@ -105,8 +131,17 @@
   font-weight: bold;
 }
 
+/* Track details */
+.track-details {
+  min-width: 0;
+  padding: 10px 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
 .track-title {
-  font-size: 12px;
+  font-size: 14px;
   font-weight: bold;
   color: #ffffff;
   white-space: nowrap;
@@ -115,9 +150,23 @@
 }
 
 .track-artist {
-  font-size: 11px;
+  font-size: 12px;
   color: #a1a1aa;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+@media (max-width: 360px) {
+  .tracks-grid {
+    gap: 8px;
+  }
+
+  .track-details {
+    padding: 8px 10px 12px;
+  }
+
+  .track-title {
+    font-size: 12px;
+  }
 }

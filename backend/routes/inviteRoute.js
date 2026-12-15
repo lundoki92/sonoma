@@ -1,6 +1,6 @@
-
 import express from "express";
 import { guestAuth } from "../middlewares/guestAuth.js";
+import * as voteController from "../controllers/voteController.js";
 import {
   getInvitePlaylistController,
   getInviteTracksController,
@@ -32,6 +32,19 @@ inviteRoute.get(
   "/:code/music/search",
   guestAuth,
   searchSpotifyTracksController,
+);
+
+// Voting routes reserved to authenticated guests.
+inviteRoute.get(
+  "/:code/voting-tracks",
+  guestAuth,
+  voteController.getGuestVotingTracks,
+);
+
+inviteRoute.post(
+  "/:code/tracks/:trackId/vote",
+  guestAuth,
+  voteController.toggleGuestVote,
 );
 
 export default inviteRoute;

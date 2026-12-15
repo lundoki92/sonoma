@@ -32,45 +32,47 @@ describe("guestAuth middleware", () => {
     };
 
     next = jest.fn();
-
-    jest.spyOn(console, "error").mockImplementation(() => { });
   });
 
-  afterEach(() => {
-    jest.restoreAllMocks();
-  });
-
-  test("should return an error if no token is provided", async () => {
+  test("should return an authentication error if no token is provided", async () => {
     req.cookies = {};
 
     await guestAuth(req, res, next);
 
     expect(findGuestMock).not.toHaveBeenCalled();
+    expect(next).toHaveBeenCalledTimes(1);
     expect(next).toHaveBeenCalledWith(expect.any(ErrorHttp));
-    expect(next.mock.calls[0][0].status).toBe(401);
+    expect(next.mock.calls[0][0]).toMatchObject({
+      status: 401,
+      message: "Connexion requise",
+    });
     expect(res.status).not.toHaveBeenCalled();
   });
 
-  test("should return an error if no guest is found", async () => {
+  test("should return an authentication error if no guest is found", async () => {
     findGuestMock.mockResolvedValue(null);
 
     await guestAuth(req, res, next);
 
     expect(findGuestMock).toHaveBeenCalledWith(
       "valid-token",
-      "ABC123"
+      "ABC123",
     );
 
+    expect(next).toHaveBeenCalledTimes(1);
     expect(next).toHaveBeenCalledWith(expect.any(ErrorHttp));
-    expect(next.mock.calls[0][0].status).toBe(401);
+    expect(next.mock.calls[0][0]).toMatchObject({
+      status: 401,
+      message: "Connexion requise",
+    });
     expect(res.status).not.toHaveBeenCalled();
   });
 
   test("should authenticate the guest if a guest is found", async () => {
     const guest = {
       id: 42,
-      name: "Alex",
-      playlistId: 10,
+      guest_name: "Alex",
+      playlist_id: 10,
     };
 
     findGuestMock.mockResolvedValue(guest);
@@ -79,22 +81,21 @@ describe("guestAuth middleware", () => {
 
     expect(findGuestMock).toHaveBeenCalledWith(
       "valid-token",
-      "ABC123"
+      "ABC123",
     );
 
     expect(req.guest).toEqual(guest);
-    expect(next).toHaveBeenCalledTimes(1);
+    expect(next).toHaveBeenCalledWith();
     expect(res.status).not.toHaveBeenCalled();
   });
 
-  test("should return a server error if the model throws an error", async () => {
-    findGuestMock.mockRejectedValue(
-      new Error("Database error")
-    );
+  test("should forward unexpected errors to the error middleware", async () => {
+    const error = new Error("Database error");
+    findGuestMock.mockRejectedValue(error);
 
     await guestAuth(req, res, next);
 
-    expect(next).toHaveBeenCalledWith(expect.any(Error));
+    expect(next).toHaveBeenCalledWith(error);
     expect(res.status).not.toHaveBeenCalled();
   });
 });

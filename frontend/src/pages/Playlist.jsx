@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from "react";
 import { useParams } from "react-router";
 import SearchMusic from "../components/SearchMusic";
@@ -7,7 +8,6 @@ import Button from "../components/common/Button";
 import { useAuth } from "../context/AuthContext.jsx";
 import { PARTY_STATUS } from "../utils/statusLabels.js";
 import "./Playlist.css";
-
 
 function PlaylistPage() {
   // Get the playlist ID from the URL
@@ -26,9 +26,11 @@ function PlaylistPage() {
   // Manage the loading state
   const [loading, setLoading] = useState(true);
 
+  // Manage the track submission state
+  const [submitting, setSubmitting] = useState(false);
+
   // Feedback of the invite link copy: idle, done or error
   const [copyState, setCopyState] = useState("idle");
-
 
   // Load the playlist and its tracks when the page opens
   useEffect(() => {
@@ -118,6 +120,46 @@ function PlaylistPage() {
     } catch (err) {
       setError(err.message);
       throw err;
+    }
+  }
+
+  // Submit all proposed tracks belonging to the host.
+  async function handleSubmitTracks() {
+    try {
+      setError("");
+      setSubmitting(true);
+
+      // Send all the host's proposed tracks to voting
+      const response = await fetch(
+        `/api/playlists/${id}/tracks/submit`,
+        {
+          method: "POST",
+        }
+      );
+
+      const data = await response.json();
+
+      // Display an error if the tracks could not be submitted
+      if (!response.ok) {
+        throw new Error(
+          data.error || "Impossible de soumettre les morceaux au vote"
+        );
+      }
+
+      // Remove submitted tracks from the proposal list
+      const submittedTrackIds = new Set(
+        data.map((track) => track.id)
+      );
+
+      setTracks((previousTracks) =>
+        previousTracks.filter(
+          (track) => !submittedTrackIds.has(track.id)
+        )
+      );
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSubmitting(false);
     }
   }
 
@@ -256,18 +298,13 @@ function PlaylistPage() {
           )}
         </section>
 
-        {/* Voting: the action unlocks once the party is live */}
+        {/* Submit all proposed tracks to voting */}
         <div className="playlist-actions">
           <Button
-            text="Soumettre au vote"
-            disabled={playlist.status !== "active"}
+            text={submitting ? "Soumission en cours..." : "Soumettre au vote"}
+            onClick={handleSubmitTracks}
+            disabled={submitting}
           />
-
-          {playlist.status === "preparing" && (
-            <p className="playlist-note">
-              Le vote sera disponible une fois la soirée démarrée.
-            </p>
-          )}
         </div>
 
         {/* Invite link */}

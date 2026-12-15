@@ -60,6 +60,12 @@ vi.mock("../components/common/BottomNav", () => ({
   ),
 }));
 
+vi.mock("../components/common/Button", () => ({
+  default: ({ text, ...props }) => (
+    <button {...props}>{text}</button>
+  ),
+}));
+
 vi.mock("../utils/statusLabels.js", () => ({
   PARTY_STATUS: {
     preparing: {
@@ -246,6 +252,152 @@ describe("GuestPlaylistPage", () => {
     expect(screen.queryByTestId("search-music")).not.toBeInTheDocument();
 
     expect(screen.getByText("Get Lucky")).toBeInTheDocument();
+  });
+
+  test("should enable voting when the party is preparing", async () => {
+    await renderLoadedPage(
+      { ...playlist, status: "preparing" },
+      tracks
+    );
+
+    const voteButton = screen.getByRole("button", {
+      name: "Soumettre au vote",
+    });
+
+    expect(voteButton).toBeEnabled();
+  });
+
+  test("should enable voting when the party is active", async () => {
+    await renderLoadedPage();
+
+    const voteButton = screen.getByRole("button", {
+      name: "Soumettre au vote",
+    });
+
+    expect(voteButton).toBeEnabled();
+  });
+
+  test("should submit all proposed tracks to voting", async () => {
+    await renderLoadedPage();
+
+    // The backend returns the tracks that were successfully submitted.
+    fetch.mockResolvedValueOnce({
+      ok: true,
+      json: async () => tracks,
+    });
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Soumettre au vote",
+      })
+    );
+
+    await waitFor(() => {
+      expect(fetch).toHaveBeenCalledTimes(3);
+    });
+
+    expect(fetch).toHaveBeenNthCalledWith(
+      3,
+      "/api/invite/invite123/tracks/submit",
+      {
+        method: "POST",
+      }
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.getByText("Aucun morceau pour le moment.")
+      ).toBeInTheDocument();
+    });
+
+    expect(screen.queryByText("Get Lucky")).not.toBeInTheDocument();
+    expect(screen.queryByText("One More Time")).not.toBeInTheDocument();
+  });
+
+  test("should keep tracks that were not submitted", async () => {
+    await renderLoadedPage();
+
+    // Only the first track was successfully submitted.
+    fetch.mockResolvedValueOnce({
+      ok: true,
+      json: async () => [tracks[0]],
+    });
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Soumettre au vote",
+      })
+    );
+
+    await waitFor(() => {
+      expect(screen.queryByText("Get Lucky")).not.toBeInTheDocument();
+    });
+
+    expect(screen.getByText("One More Time")).toBeInTheDocument();
+    expect(screen.getByText("1 morceau")).toBeInTheDocument();
+  });
+
+  test("should display an error when submitting tracks fails", async () => {
+    await renderLoadedPage();
+
+    fetch.mockResolvedValueOnce({
+      ok: false,
+      json: async () => ({
+        error: "Impossible de soumettre les morceaux au vote",
+      }),
+    });
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Soumettre au vote",
+      })
+    );
+
+    expect(
+      await screen.findByRole("alert")
+    ).toHaveTextContent(
+      "Impossible de soumettre les morceaux au vote"
+    );
+
+    expect(screen.getByText("Get Lucky")).toBeInTheDocument();
+    expect(screen.getByText("One More Time")).toBeInTheDocument();
+  });
+
+  test("should disable the button while submitting tracks", async () => {
+    await renderLoadedPage();
+
+    let resolveSubmission;
+
+    fetch.mockReturnValueOnce(
+      new Promise((resolve) => {
+        resolveSubmission = resolve;
+      })
+    );
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Soumettre au vote",
+      })
+    );
+
+    expect(
+      await screen.findByRole("button", {
+        name: "Soumission en cours...",
+      })
+    ).toBeDisabled();
+
+    resolveSubmission({
+      ok: true,
+      json: async () => tracks,
+    });
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", {
+          name: "Soumettre au vote",
+        })
+      ).toBeEnabled();
+    });
   });
 
   test("should send a new track to the API and update the playlist", async () => {
