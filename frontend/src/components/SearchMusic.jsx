@@ -1,8 +1,6 @@
 import { useState } from "react";
 import "./SearchMusic.css";
 
-const API_URL = import.meta.env.VITE_API_URL;
-
 function SearchMusic({ onAddTrack, tracks = [], inviteCode }) {
   // Store the user's search input
   const [search, setSearch] = useState("");
@@ -32,13 +30,13 @@ function SearchMusic({ onAddTrack, tracks = [], inviteCode }) {
 
     // Choose the endpoint according to the user's authentication type.
     const endpoint = inviteCode
-      ? `api/invite/${encodeURIComponent(inviteCode)}/music/search`
-      : "api/music/search";
+      ? `/api/invite/${encodeURIComponent(inviteCode)}/music/search`
+      : "/api/music/search";
 
     try {
       // Send the search query to the backend
       const response = await fetch(
-        `${API_URL}${endpoint}?q=${encodeURIComponent(search.trim())}`,
+        `${endpoint}?q=${encodeURIComponent(search.trim())}`,
         {
           credentials: "include",
         },
