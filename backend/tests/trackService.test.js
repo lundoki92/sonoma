@@ -1,21 +1,24 @@
 
 import { jest } from "@jest/globals";
 
-// mocks model
+// Mocks des modèles
 const getPlaylistStatusForHostModel = jest.fn();
 const getHostTracksByPlaylistModel = jest.fn();
 const addTrackToPlaylistModel = jest.fn();
+const submitProposedTracksToVotingModel = jest.fn();
 
 jest.unstable_mockModule("../models/trackModel.js", () => ({
   getPlaylistStatusForHostModel,
   getHostTracksByPlaylistModel,
   addTrackToPlaylistModel,
+  submitProposedTracksToVotingModel,
 }));
 
-// import service after mock
+// Import du service après les mocks
 const {
   getTracksByPlaylistService,
   addTrackToPlaylistService,
+  submitProposedTracksToVotingService,
 } = await import("../services/trackService.js");
 
 beforeEach(() => {
@@ -116,8 +119,8 @@ describe("addTrackToPlaylistService", () => {
     expect(result).toEqual(newTrack);
   });
 
-  test("should add a track with voting status when the playlist is not preparing", async () => {
-    const newTrack = { id: 1, ...trackData, status: "voting" };
+  test("should add a track with proposed status when the playlist is not preparing", async () => {
+    const newTrack = { id: 1, ...trackData, status: "proposed" };
 
     getPlaylistStatusForHostModel.mockResolvedValue({
       status: "voting",
@@ -130,9 +133,49 @@ describe("addTrackToPlaylistService", () => {
     expect(addTrackToPlaylistModel).toHaveBeenCalledWith(
       1,
       trackData,
-      "voting"
+      "proposed"
     );
 
     expect(result).toEqual(newTrack);
+  });
+});
+
+// SUBMIT PROPOSED TRACKS TO VOTING
+describe("submitProposedTracksToVotingService", () => {
+  test("should submit all proposed tracks belonging to the host", async () => {
+    const tracks = [
+      { id: 1, title: "Song 1", status: "voting" },
+      { id: 2, title: "Song 2", status: "voting" },
+    ];
+
+    getPlaylistStatusForHostModel.mockResolvedValue({
+      status: "voting",
+    });
+
+    submitProposedTracksToVotingModel.mockResolvedValue(tracks);
+
+    const result = await submitProposedTracksToVotingService(1, 2);
+
+    expect(getPlaylistStatusForHostModel).toHaveBeenCalledWith(1, 2);
+
+    expect(submitProposedTracksToVotingModel).toHaveBeenCalledWith(
+      1,
+      null
+    );
+
+    expect(result).toEqual(tracks);
+  });
+
+  test("should throw a 404 error when the playlist does not exist or does not belong to the host", async () => {
+    getPlaylistStatusForHostModel.mockResolvedValue(null);
+
+    await expect(
+      submitProposedTracksToVotingService(1, 2)
+    ).rejects.toMatchObject({
+      message: "Playlist not found",
+      statusCode: 404,
+    });
+
+    expect(submitProposedTracksToVotingModel).not.toHaveBeenCalled();
   });
 });

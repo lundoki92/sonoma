@@ -1,16 +1,23 @@
+
 import { getPlaylistByInviteCodeModel } from "../models/playlistModel.js";
 import { randomUUID } from "node:crypto";
 import { createGuestModel } from "../models/inviteModel.js";
-import { getGuestTracksByPlaylistModel, addTrackToPlaylistModel,} from "../models/trackModel.js";
+import {
+  getGuestTracksByPlaylistModel,
+  addTrackToPlaylistModel,
+  submitProposedTracksToVotingModel,
+} from "../models/trackModel.js";
 
 // Find the playlist behind an invite code, or throw a 404.
 async function findPlaylistOrThrow(code) {
   const playlist = await getPlaylistByInviteCodeModel(code);
+
   if (!playlist) {
     const error = new Error("Playlist not found");
     error.statusCode = 404;
     throw error;
   }
+
   return playlist;
 }
 
@@ -18,9 +25,9 @@ export async function getInvitePlaylistService(code) {
   return findPlaylistOrThrow(code);
 }
 
-export async function getInviteTracksService(code) {
+export async function getInviteTracksService(code, guestId) {
   const playlist = await findPlaylistOrThrow(code);
-  return getGuestTracksByPlaylistModel(playlist.id);
+  return getGuestTracksByPlaylistModel(playlist.id, guestId);
 }
 
 export async function addInviteTrackService(code, guestId, data) {
@@ -33,10 +40,22 @@ export async function addInviteTrackService(code, guestId, data) {
   }
 
   // Same rule as for the host
-  const trackStatus = playlist.status === "preparing" ? "proposed" : "voting";
+  // const trackStatus = playlist.status === "preparing" ? "proposed" : "voting";
+  const trackStatus = "proposed";
 
-  // The playlist id comes from the server, never from the client
-  return addTrackToPlaylistModel(playlist.id, data, trackStatus, guestId);
+  return addTrackToPlaylistModel(
+    playlist.id,
+    data,
+    trackStatus,
+    guestId
+  );
+}
+
+// Submit all proposed tracks belonging to one guest.
+export async function submitInviteTracksToVotingService(code, guestId) {
+  const playlist = await findPlaylistOrThrow(code);
+
+  return submitProposedTracksToVotingModel(playlist.id, guestId);
 }
 
 export async function joinPlaylistService(code, guestName) {
@@ -49,6 +68,12 @@ export async function joinPlaylistService(code, guestName) {
   }
 
   const guestToken = randomUUID();
-  const guest = await createGuestModel(playlist.id, guestName.trim(), guestToken);
+
+  const guest = await createGuestModel(
+    playlist.id,
+    guestName.trim(),
+    guestToken
+  );
+
   return { guest, guestToken };
 }

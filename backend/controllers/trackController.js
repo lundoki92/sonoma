@@ -1,6 +1,7 @@
 import {
   getTracksByPlaylistService,
   addTrackToPlaylistService,
+  submitProposedTracksToVotingService,
 } from "../services/trackService.js";
 
 // Handle the retrieval of tracks belonging to a playlist.
@@ -8,20 +9,16 @@ export async function getTracksByPlaylistController(req, res) {
   try {
     const { playlistId } = req.params;
 
-    // Validate the playlist ID before calling the service.
     if (!/^\d+$/.test(playlistId)) {
       return res.status(400).json({
         error: "Invalid playlist ID",
       });
     }
 
-    // Retrieve the tracks through the service layer.
     const tracks = await getTracksByPlaylistService(playlistId, req.user.id);
 
-    // Return the list of tracks.
     return res.status(200).json(tracks);
   } catch (error) {
-    // Return the appropriate status for known application errors.
     if (error.statusCode) {
       return res.status(error.statusCode).json({
         error: error.message,
@@ -41,14 +38,12 @@ export async function addTrackToPlaylistController(req, res) {
   try {
     const { playlistId } = req.params;
 
-    // Validate the playlist ID.
     if (!/^\d+$/.test(playlistId)) {
       return res.status(400).json({
         error: "Invalid playlist ID",
       });
     }
 
-    // Extract the track information sent by the client.
     const {
       external_track_id,
       spotify_uri,
@@ -58,11 +53,8 @@ export async function addTrackToPlaylistController(req, res) {
       duration_ms,
     } = req.body;
 
-    // Convert the duration to a number.
-    // This also allows numeric strings such as "213000".
     const duration = Number(duration_ms);
 
-    // Validate the required track fields and their types.
     if (
       typeof external_track_id !== "string" ||
       !external_track_id.trim() ||
@@ -86,7 +78,6 @@ export async function addTrackToPlaylistController(req, res) {
       });
     }
 
-    // Normalize the data before passing it to the service.
     const track = await addTrackToPlaylistService(playlistId, req.user.id, {
       external_track_id: external_track_id.trim(),
       spotify_uri: spotify_uri || null,
@@ -96,28 +87,56 @@ export async function addTrackToPlaylistController(req, res) {
       duration_ms: duration,
     });
 
-    // Return the newly created track.
     return res.status(201).json(track);
   } catch (error) {
-    // PostgreSQL error code 23505 indicates a unique constraint violation.
-    // In this case, the track is already present in the playlist.
     if (error.code === "23505") {
       return res.status(409).json({
-        error: "Ce morceau a déjà été proposé"});
+        error: "Ce morceau a déjà été proposé",
+      });
     }
 
-    // Handle expected business errors, such as a missing or finished playlist.
     if (error.statusCode) {
       return res.status(error.statusCode).json({
         error: error.message,
       });
     }
 
-    // Log unexpected errors for debugging.
     console.error("Error adding track:", error);
 
     return res.status(500).json({
       error: "Failed to add track",
+    });
+  }
+}
+
+// Submit all proposed tracks belonging to the host.
+export async function submitTracksToVotingController(req, res) {
+  try {
+    const { playlistId } = req.params;
+
+    if (!/^\d+$/.test(playlistId)) {
+      return res.status(400).json({
+        error: "Invalid playlist ID",
+      });
+    }
+
+    const tracks = await submitProposedTracksToVotingService(
+      playlistId,
+      req.user.id
+    );
+
+    return res.status(200).json(tracks);
+  } catch (error) {
+    if (error.statusCode) {
+      return res.status(error.statusCode).json({
+        error: error.message,
+      });
+    }
+
+    console.error("Error submitting tracks to voting:", error);
+
+    return res.status(500).json({
+      error: "Failed to submit tracks to voting",
     });
   }
 }
