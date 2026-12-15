@@ -10,6 +10,7 @@ import { Register } from './pages/Register.jsx'
 import { ProtectedRoutes } from './components/ProtectedRoutes.jsx'
 import GuestPlaylistPage from './pages/GuestPlaylist.jsx'
 import GuestJoinPage from './pages/GuestJoin.jsx'
+import PartyLayout from "./pages/PartyLayout.jsx";
 
 export default function App() {
   return (
@@ -25,10 +26,9 @@ export default function App() {
       <Route path="/" element={<ProtectedRoutes><HomeAdmin /></ProtectedRoutes>} />
       <Route path="/playlist/:id" element={<ProtectedRoutes><PlaylistPage /></ProtectedRoutes>} />
       <Route path="/playlist/:id/vote" element={<ProtectedRoutes><VoteTab /></ProtectedRoutes>} />
+      <Route path="/playlist/:id/listen" element={<ProtectedRoutes><PartyLayout /></ProtectedRoutes>}/>
 
-      {/* <Route path="propose" element={<PlaylistPage />} />
-      <Route path="vote" element={<EmptyPage />} />
-      <Route path="playlist" element={<EmptyPage />} /> */}
+    
     </Routes>
   )
 }
