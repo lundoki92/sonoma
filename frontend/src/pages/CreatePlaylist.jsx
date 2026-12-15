@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router";
 import Header from "../components/common/Header";
@@ -7,11 +8,10 @@ import { Champ } from "../components/Champ.jsx";
 import "./Auth.css";
 import "./CreatePlaylist.css";
 
-
-
 function CreatePlaylist() {
 
   const navigate = useNavigate();
+
   const [name, setName] = useState("");
   const [dateTime, setDateTime] = useState("");
   const [playlist, setPlaylist] = useState(null);
@@ -20,53 +20,82 @@ function CreatePlaylist() {
   const [spotifyConnected, setSpotifyConnected] = useState(false);
 
 
-useEffect(() => {
+  // =====================================================
+  // 1. RESTORE PLAYLIST DRAFT AND CHECK SPOTIFY STATUS
+  // =====================================================
 
-  const params = new URLSearchParams(
-    window.location.search
-  );
+  useEffect(() => {
 
-  // Check whether Spotify authorization succeeded.
-  if (params.get("spotify") === "connected") {
-    setSpotifyConnected(true);
-  }
+    const params = new URLSearchParams(
+      window.location.search
+    );
 
-  if (params.get("spotify") === "error") {
-    setError("Spotify connection failed.");
-  }
+    // Check whether Spotify authorization succeeded
+    if (params.get("spotify") === "connected") {
+      setSpotifyConnected(true);
+    }
 
-  // Restore the playlist draft.
-  const savedDraft =
-    sessionStorage.getItem("playlistDraft");
+    if (params.get("spotify") === "error") {
+      setError("Spotify connection failed.");
+    }
 
-  if (savedDraft) {
+    // Restore the playlist draft
+    const savedDraft =
+      sessionStorage.getItem("playlistDraft");
 
-    try {
-      const draft = JSON.parse(savedDraft);
+    if (savedDraft) {
 
-      setName(draft.name ?? "");
-      setDateTime(draft.dateTime ?? "");
+      try {
+        const draft = JSON.parse(savedDraft);
 
-    } catch {
+        setName(draft.name ?? "");
+        setDateTime(draft.dateTime ?? "");
+
+      } catch {
+        sessionStorage.removeItem("playlistDraft");
+      }
+
       sessionStorage.removeItem("playlistDraft");
     }
 
-    sessionStorage.removeItem("playlistDraft");
-  }
+    // Remove the Spotify parameter from the URL
+    if (params.has("spotify")) {
+      window.history.replaceState(
+        {},
+        document.title,
+        window.location.pathname
+      );
+    }
 
-  // Remove the Spotify parameter from the URL.
-  if (params.has("spotify")) {
-    window.history.replaceState(
-      {},
-      document.title,
-      window.location.pathname
+  }, []);
+
+
+  // =====================================================
+  // 2. HANDLE SPOTIFY CONNECTION
+  // =====================================================
+
+  function handleSpotifyConnect() {
+
+    // Save the current playlist draft
+    sessionStorage.setItem(
+      "playlistDraft",
+      JSON.stringify({
+        name,
+        dateTime,
+      })
     );
+
+    // Redirect to the backend Spotify connection route
+    window.location.assign("/api/spotify/connect");
   }
 
-}, []);
 
+  // =====================================================
+  // 3. HANDLE PLAYLIST CREATION
+  // =====================================================
 
   const handleSubmit = async (event) => {
+
     event.preventDefault();
 
     setLoading(true);
@@ -74,6 +103,7 @@ useEffect(() => {
     setPlaylist(null);
 
     try {
+
       const response = await fetch("/api/playlists", {
         method: "POST",
         headers: {
@@ -88,27 +118,43 @@ useEffect(() => {
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.error || "Impossible de créer la soirée");
+        throw new Error(
+          data.error || "Impossible de créer la soirée"
+        );
       }
 
       setPlaylist(data);
       setName("");
       setDateTime("");
+
       navigate(`/playlist/${data.id}`);
+
     } catch (err) {
+
       console.error("Error creating playlist:", err);
       setError(err.message);
+
     } finally {
       setLoading(false);
     }
   };
 
+
+  // =====================================================
+  // 4. RENDER THE PAGE
+  // =====================================================
+
   return (
     <div className="creation-layout">
-      {/* Header partagé : même comportement que sur les autres écrans. */}
-      <Header variant="creation" sessionTitle="Création de soirée" />
+
+      {/* Shared header */}
+      <Header
+        variant="creation"
+        sessionTitle="Création de soirée"
+      />
 
       <main className="creation-content">
+
         <div className="creation-intro">
           <ExplanationText
             hasAppTitle={false}
@@ -117,7 +163,11 @@ useEffect(() => {
           />
         </div>
 
-        <form className="creation-form" onSubmit={handleSubmit}>
+        <form
+          className="creation-form"
+          onSubmit={handleSubmit}
+        >
+
           <Champ
             id="playlist-name"
             label="Nom de ma soirée"
@@ -159,6 +209,7 @@ useEffect(() => {
             disabled={loading}
             text={loading ? "Création..." : "Créer la soirée"}
           />
+
         </form>
 
         {playlist && (
@@ -169,24 +220,10 @@ useEffect(() => {
             <p>Statut : {playlist.status}</p>
           </div>
         )}
+
       </main>
     </div>
   );
-}
-
-function handleSpotifyConnect() {
-
-  // Save the current playlist draft.
-  sessionStorage.setItem(
-    "playlistDraft",
-    JSON.stringify({
-      name,
-      dateTime,
-    })
-  );
-
-  // Redirect to the backend Spotify connection route.
-  window.location.assign("/api/spotify/connect");
 }
 
 export default CreatePlaylist;
