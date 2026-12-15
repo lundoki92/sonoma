@@ -1,6 +1,7 @@
 
 import crypto from "node:crypto";
 import jwt from "jsonwebtoken"
+import * as SpotifyToken from "../models/spotifyTokenModel.js";
 
 const SPOTIFY_AUTHORIZE_URL =
   "https://accounts.spotify.com/authorize";
@@ -76,4 +77,45 @@ export async function refreshSpotifyToken(refreshToken) {
   }
 
   return data;
+}
+
+
+export async function getValidSpotifyAccessToken(userId) {
+  const saved = await SpotifyToken.getSpotifyTokens(userId);
+
+  if (!saved) {
+    throw new Error("Spotify n'est pas connecté");
+  }
+
+  // token expired ?
+  const expiresSoon =
+    new Date(saved.expires_at).getTime() < Date.now() + 60000;
+
+  if (!expiresSoon) {
+    return saved.access_token;
+  }
+
+  // new token
+  const refreshed = await refreshSpotifyToken(
+    saved.refresh_token
+  );
+
+  // Spotify doesn't send a new token
+  const newRefreshToken =
+    refreshed.refresh_token ?? saved.refresh_token;
+
+  const expiresAt = new Date(
+    Date.now() + refreshed.expires_in * 1000
+  );
+
+  // update data
+  await SpotifyToken.saveSpotifyTokens({
+    userId,
+    spotifyUserId: saved.spotify_user_id,
+    accessToken: refreshed.access_token,
+    refreshToken: newRefreshToken,
+    expiresAt,
+  });
+
+  return refreshed.access_token;
 }
