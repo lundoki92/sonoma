@@ -1,10 +1,14 @@
-
 import { jest } from "@jest/globals";
 
 const searchSpotifyTracksMock = jest.fn();
+const authMock = jest.fn();
 
 jest.unstable_mockModule("../controllers/musicController.js", () => ({
   searchSpotifyTracksController: searchSpotifyTracksMock,
+}));
+
+jest.unstable_mockModule("../middlewares/auth.js", () => ({
+  auth: authMock,
 }));
 
 const { default: musicRoute } = await import("../routes/musicRoute.js");
@@ -23,22 +27,26 @@ describe("musicRoute", () => {
 
     expect(route).toBeDefined();
     expect(route.methods.get).toBe(true);
-    expect(route.handlers).toEqual([searchSpotifyTracksMock]);
+    expect(route.handlers).toContain(searchSpotifyTracksMock);
   });
 
-  test("la route /search est accessible sans middleware d'authentification", () => {
+  test("la route /search est protégée par le middleware auth", () => {
     const route = routes.find((r) => r.path === "/search");
 
     expect(route).toBeDefined();
-    expect(route.handlers).toHaveLength(1);
-    expect(route.handlers).not.toContain(searchSpotifyTracksMock.mock);
+    expect(route.handlers).toContain(authMock);
   });
 
-  test("la route utilise uniquement le contrôleur de recherche Spotify", () => {
-    expect(routes).toHaveLength(1);
+  test("auth est exécuté avant le contrôleur de recherche Spotify", () => {
+    const route = routes.find((r) => r.path === "/search");
 
-    expect(routes[0].handlers).toEqual([
+    expect(route.handlers).toEqual([
+      authMock,
       searchSpotifyTracksMock,
     ]);
+  });
+
+  test("musicRoute contient uniquement la route de recherche", () => {
+    expect(routes).toHaveLength(1);
   });
 });

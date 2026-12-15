@@ -1,4 +1,3 @@
-
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { describe, test, expect, beforeEach, afterEach, vi } from "vitest";
 import SearchMusic from "../components/SearchMusic";
@@ -15,9 +14,13 @@ describe("SearchMusic", () => {
     vi.unstubAllGlobals();
   });
 
-  function renderSearch(tracks = []) {
+  function renderSearch(tracks = [], inviteCode) {
     return render(
-      <SearchMusic onAddTrack={onAddTrack} tracks={tracks} />
+      <SearchMusic
+        onAddTrack={onAddTrack}
+        tracks={tracks}
+        inviteCode={inviteCode}
+      />
     );
   }
 
@@ -82,8 +85,89 @@ describe("SearchMusic", () => {
     expect(screen.getByText("Daft Punk")).toBeInTheDocument();
 
     expect(fetch).toHaveBeenCalledWith(
-      expect.stringContaining("api/music/search?q=Daft%20Punk")
+      expect.stringContaining("api/music/search?q=Daft%20Punk"),
+      expect.objectContaining({
+        credentials: "include",
+      })
     );
+  });
+
+  // Verify that hosts use the authenticated music endpoint.
+  test("should use the host endpoint with credentials", async () => {
+    fetch.mockResolvedValueOnce({
+      ok: true,
+      json: async () => [],
+    });
+
+    renderSearch();
+    fillSearch();
+
+    fireEvent.click(screen.getByRole("button", { name: "Rechercher" }));
+
+    await waitFor(() => {
+      expect(fetch).toHaveBeenCalledWith(
+        expect.stringContaining("api/music/search?q=Daft%20Punk"),
+        expect.objectContaining({
+          credentials: "include",
+        })
+      );
+
+      expect(
+        screen.getByRole("button", { name: "Rechercher" })
+      ).toBeEnabled();
+    });
+  });
+
+  // Verify that guests use the endpoint associated with their invite code.
+  test("should use the guest endpoint with credentials", async () => {
+    fetch.mockResolvedValueOnce({
+      ok: true,
+      json: async () => [],
+    });
+
+    renderSearch([], "invite123");
+    fillSearch();
+
+    fireEvent.click(screen.getByRole("button", { name: "Rechercher" }));
+
+    await waitFor(() => {
+      expect(fetch).toHaveBeenCalledWith(
+        expect.stringContaining(
+          "api/invite/invite123/music/search?q=Daft%20Punk"
+        ),
+        expect.objectContaining({
+          credentials: "include",
+        })
+      );
+
+      expect(
+        screen.getByRole("button", { name: "Rechercher" })
+      ).toBeEnabled();
+    });
+  });
+
+  // Verify that an unauthorized request displays an error.
+  test("should display an error when the user is not authenticated", async () => {
+    fetch.mockResolvedValueOnce({
+      ok: false,
+      status: 401,
+      json: async () => ({
+        message: "Connexion requise",
+      }),
+    });
+
+    renderSearch();
+    fillSearch();
+
+    fireEvent.click(screen.getByRole("button", { name: "Rechercher" }));
+
+    expect(
+      await screen.findByText("Impossible de rechercher des morceaux")
+    ).toBeInTheDocument();
+
+    expect(
+      screen.queryByText("Résultats Spotify")
+    ).not.toBeInTheDocument();
   });
 
   test("should display an error when the search fails", async () => {

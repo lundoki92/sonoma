@@ -114,7 +114,12 @@ function GuestPlaylistPage() {
 
   return (
     <div className="playlist-page">
-      <Header variant="guest" sessionTitle={playlist.name} userPseudo={pseudo} backTo={`/join/${code}`} />
+      <Header
+        variant="guest"
+        sessionTitle={playlist.name}
+        userPseudo={pseudo}
+        backTo={`/join/${code}`}
+      />
 
       <main className="playlist-content playlist-content--with-nav">
         <div className="app-meta-row">
@@ -136,7 +141,11 @@ function GuestPlaylistPage() {
           <section className="playlist-section">
             <h2 className="section-title">Propose un morceau</h2>
 
-            <SearchMusic onAddTrack={handleAddTrack} tracks={tracks} />
+            <SearchMusic
+              onAddTrack={handleAddTrack}
+              tracks={tracks}
+              inviteCode={code}
+            />
           </section>
         )}
 
