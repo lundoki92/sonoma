@@ -20,7 +20,6 @@ export default function PartyLayout() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  // Retrieve the playlist and its tracks
   useEffect(() => {
     let cancelled = false;
 
@@ -68,7 +67,6 @@ export default function PartyLayout() {
     };
   }, [playlistId]);
 
-
   if (loading) {
     return (
       <div className="party-layout">
@@ -89,16 +87,12 @@ export default function PartyLayout() {
 
   return (
     <div className="party-layout">
-
-      {/* HEADER EXISTANT */}
       <Header
         sessionTitle={playlist.name}
         userPseudo={user?.username}
       />
 
       <main className="party-content">
-
-        {/* SPOTIFY PLAYER */}
         <section className="player-section">
           <SpotifyPlayer
             tracks={tracks}
@@ -106,12 +100,12 @@ export default function PartyLayout() {
           />
         </section>
 
-        {/* QUEUE */}
         <section className="queue-section">
-
           <div className="queue-heading">
             <h2>File d'attente</h2>
-            <span>{tracks.length.toString().padStart(2, "0")} titres</span>
+            <span>
+              {tracks.length.toString().padStart(2, "0")} titres
+            </span>
           </div>
 
           {tracks.length === 0 ? (
@@ -160,12 +154,9 @@ export default function PartyLayout() {
             </ul>
           )}
         </section>
-
       </main>
 
-      {/* BOTTOM NAV EXISTANTE */}
       <BottomNav playlistId={playlistId} />
-
     </div>
   );
 }
