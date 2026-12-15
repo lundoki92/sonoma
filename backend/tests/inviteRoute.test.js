@@ -1,4 +1,3 @@
-
 import { jest } from "@jest/globals";
 
 // Mocks des contrôleurs
@@ -6,6 +5,7 @@ const getInvitePlaylistMock = jest.fn();
 const getInviteTracksMock = jest.fn();
 const addInviteTrackMock = jest.fn();
 const joinPlaylistMock = jest.fn();
+const searchSpotifyTracksMock = jest.fn();
 
 // Mock du middleware
 const guestAuthMock = jest.fn();
@@ -15,6 +15,10 @@ jest.unstable_mockModule("../controllers/inviteController.js", () => ({
   getInviteTracksController: getInviteTracksMock,
   addInviteTrackController: addInviteTrackMock,
   joinPlaylistController: joinPlaylistMock,
+}));
+
+jest.unstable_mockModule("../controllers/musicController.js", () => ({
+  searchSpotifyTracksController: searchSpotifyTracksMock,
 }));
 
 jest.unstable_mockModule("../middlewares/guestAuth.js", () => ({
@@ -50,7 +54,9 @@ describe("inviteRoute", () => {
   });
 
   test("GET /:code/tracks utilise guestAuth avant getInviteTracksController", () => {
-    const route = routes.find((r) => r.path === "/:code/tracks");
+    const route = routes.find(
+      (r) => r.path === "/:code/tracks" && r.methods.get
+    );
 
     expect(route).toBeDefined();
     expect(route.methods.get).toBe(true);
@@ -60,31 +66,51 @@ describe("inviteRoute", () => {
     ]);
   });
 
-test("POST /:code/tracks utilise guestAuth avant addInviteTrackController", () => {
-  const route = routes.find(
-    (r) => r.path === "/:code/tracks" && r.methods.post
-  );
+  test("POST /:code/tracks utilise guestAuth avant addInviteTrackController", () => {
+    const route = routes.find(
+      (r) => r.path === "/:code/tracks" && r.methods.post
+    );
 
-  expect(route).toBeDefined();
-  expect(route.methods.post).toBe(true);
-  expect(route.handlers).toEqual([
-    guestAuthMock,
-    addInviteTrackMock,
-  ]);
-});
+    expect(route).toBeDefined();
+    expect(route.methods.post).toBe(true);
+    expect(route.handlers).toEqual([
+      guestAuthMock,
+      addInviteTrackMock,
+    ]);
+  });
+
+  test("GET /:code/music/search utilise guestAuth avant searchSpotifyTracksController", () => {
+    const route = routes.find(
+      (r) => r.path === "/:code/music/search" && r.methods.get
+    );
+
+    expect(route).toBeDefined();
+    expect(route.methods.get).toBe(true);
+    expect(route.handlers).toEqual([
+      guestAuthMock,
+      searchSpotifyTracksMock,
+    ]);
+  });
 
   test("guestAuth protège uniquement les routes réservées aux invités", () => {
+    const protectedPaths = [
+      "/:code/tracks",
+      "/:code/music/search",
+    ];
+
     const protectedRoutes = routes.filter(
-      (route) =>
-        route.path === "/:code/tracks"
+      (route) => protectedPaths.includes(route.path)
     );
 
     const publicRoutes = routes.filter(
-      (route) => route.path !== "/:code/tracks"
+      (route) => !protectedPaths.includes(route.path)
     );
 
+    expect(protectedRoutes).toHaveLength(3);
+    expect(publicRoutes).toHaveLength(2);
+
     protectedRoutes.forEach((route) => {
-      expect(route.handlers).toContain(guestAuthMock);
+      expect(route.handlers[0]).toBe(guestAuthMock);
     });
 
     publicRoutes.forEach((route) => {

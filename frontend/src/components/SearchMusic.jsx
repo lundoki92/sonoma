@@ -3,7 +3,7 @@ import "./SearchMusic.css";
 
 const API_URL = import.meta.env.VITE_API_URL;
 
-function SearchMusic({ onAddTrack, tracks = [] }) {
+function SearchMusic({ onAddTrack, tracks = [], inviteCode }) {
   // Store the user's search input
   const [search, setSearch] = useState("");
 
@@ -30,10 +30,18 @@ function SearchMusic({ onAddTrack, tracks = [] }) {
     setError("");
     setResults([]);
 
+    // Choose the endpoint according to the user's authentication type.
+    const endpoint = inviteCode
+      ? `api/invite/${encodeURIComponent(inviteCode)}/music/search`
+      : "api/music/search";
+
     try {
       // Send the search query to the backend
       const response = await fetch(
-        `${API_URL}api/music/search?q=${encodeURIComponent(search.trim())}`
+        `${API_URL}${endpoint}?q=${encodeURIComponent(search.trim())}`,
+        {
+          credentials: "include",
+        },
       );
 
       // Check if the request was successful
@@ -48,7 +56,7 @@ function SearchMusic({ onAddTrack, tracks = [] }) {
         ? data
         : Array.isArray(data.tracks)
           ? data.tracks
-          : data.tracks?.items ?? [];
+          : (data.tracks?.items ?? []);
 
       // Display the search results
       setResults(songs);
@@ -105,7 +113,8 @@ function SearchMusic({ onAddTrack, tracks = [] }) {
 
           {results.map((track) => {
             // Get the track information from the API response
-            const trackId = track.spotifyId ?? track.id ?? track.external_track_id;
+            const trackId =
+              track.spotifyId ?? track.id ?? track.external_track_id;
 
             const trackTitle = track.name ?? track.title;
 
@@ -118,19 +127,19 @@ function SearchMusic({ onAddTrack, tracks = [] }) {
 
             // Check whether the track is already in the playlist
             const alreadyAdded = tracks.some(
-              (addedTrack) => addedTrack.external_track_id === trackId
+              (addedTrack) => addedTrack.external_track_id === trackId,
             );
 
             return (
               <div className="music-result" key={trackId}>
                 {/* Album cover */}
-                  {trackImage && (
-                    <img
-                      className="music-cover"
-                      src={trackImage}
-                      alt={track.title}
-                    />
-                  )}
+                {trackImage && (
+                  <img
+                    className="music-cover"
+                    src={trackImage}
+                    alt={track.title}
+                  />
+                )}
 
                 {/* Track title and artists */}
                 <div className="music-info">
@@ -141,23 +150,14 @@ function SearchMusic({ onAddTrack, tracks = [] }) {
                 {/* Add track button */}
                 <button
                   className={
-                    "music-add-button" +
-                    (alreadyAdded ? " is-added" : "")
+                    "music-add-button" + (alreadyAdded ? " is-added" : "")
                   }
                   type="button"
                   onClick={() => handleAdd(track)}
                   disabled={alreadyAdded || addingId === trackId}
-                  title={
-                    alreadyAdded
-                      ? "Déjà ajouté"
-                      : "Ajouter le morceau"
-                  }
+                  title={alreadyAdded ? "Déjà ajouté" : "Ajouter le morceau"}
                 >
-                  {alreadyAdded
-                    ? "✓"
-                    : addingId === trackId
-                      ? "…"
-                      : "+"}
+                  {alreadyAdded ? "✓" : addingId === trackId ? "…" : "+"}
                 </button>
               </div>
             );
@@ -176,4 +176,3 @@ function SearchMusic({ onAddTrack, tracks = [] }) {
 }
 
 export default SearchMusic;
-

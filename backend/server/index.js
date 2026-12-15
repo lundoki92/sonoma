@@ -16,10 +16,11 @@ app.use(express.json());
 app.use(cookieParser());        // lit les cookies → req.cookies
 
 
-// Allow requests from the frontend running on Vite.
+// Allow authenticated requests from the frontend.
 app.use(
   cors({
     origin: process.env.FRONTEND_URL,
+    credentials: true,
   }),
 );
 
