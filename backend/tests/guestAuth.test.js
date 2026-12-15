@@ -1,4 +1,3 @@
-
 import { jest } from "@jest/globals";
 
 const findGuestMock = jest.fn();
@@ -8,6 +7,7 @@ jest.unstable_mockModule("../models/inviteModel.js", () => ({
 }));
 
 const { guestAuth } = await import("../middlewares/guestAuth.js");
+const { ErrorHttp } = await import("../errors.js");
 
 describe("guestAuth middleware", () => {
   let req;
@@ -33,7 +33,7 @@ describe("guestAuth middleware", () => {
 
     next = jest.fn();
 
-    jest.spyOn(console, "error").mockImplementation(() => {});
+    jest.spyOn(console, "error").mockImplementation(() => { });
   });
 
   afterEach(() => {
@@ -46,11 +46,9 @@ describe("guestAuth middleware", () => {
     await guestAuth(req, res, next);
 
     expect(findGuestMock).not.toHaveBeenCalled();
-    expect(res.status).toHaveBeenCalledWith(500);
-    expect(res.json).toHaveBeenCalledWith({
-      error: "Server error",
-    });
-    expect(next).not.toHaveBeenCalled();
+    expect(next).toHaveBeenCalledWith(expect.any(ErrorHttp));
+    expect(next.mock.calls[0][0].status).toBe(401);
+    expect(res.status).not.toHaveBeenCalled();
   });
 
   test("should return an error if no guest is found", async () => {
@@ -63,11 +61,9 @@ describe("guestAuth middleware", () => {
       "ABC123"
     );
 
-    expect(res.status).toHaveBeenCalledWith(500);
-    expect(res.json).toHaveBeenCalledWith({
-      error: "Server error",
-    });
-    expect(next).not.toHaveBeenCalled();
+    expect(next).toHaveBeenCalledWith(expect.any(ErrorHttp));
+    expect(next.mock.calls[0][0].status).toBe(401);
+    expect(res.status).not.toHaveBeenCalled();
   });
 
   test("should authenticate the guest if a guest is found", async () => {
@@ -98,10 +94,7 @@ describe("guestAuth middleware", () => {
 
     await guestAuth(req, res, next);
 
-    expect(res.status).toHaveBeenCalledWith(500);
-    expect(res.json).toHaveBeenCalledWith({
-      error: "Server error",
-    });
-    expect(next).not.toHaveBeenCalled();
+    expect(next).toHaveBeenCalledWith(expect.any(Error));
+    expect(res.status).not.toHaveBeenCalled();
   });
 });

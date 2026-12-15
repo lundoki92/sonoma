@@ -44,7 +44,7 @@ describe("inviteController", () => {
       cookie: jest.fn(),
     };
 
-    jest.spyOn(console, "error").mockImplementation(() => {});
+    jest.spyOn(console, "error").mockImplementation(() => { });
   });
 
   afterEach(() => {
@@ -336,6 +336,7 @@ describe("inviteController", () => {
         {
           httpOnly: true,
           sameSite: "lax",
+          secure: false,
           maxAge: 1000 * 60 * 60 * 24 * 30,
         }
       );
