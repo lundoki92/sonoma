@@ -3,6 +3,7 @@ import jwt from "jsonwebtoken";
 import {
   createSpotifyAuthorizationUrl,
   exchangeSpotifyCode,
+  getValidSpotifyAccessToken,
 } from "../services/spotifyAuthService.js";
 
 import * as SpotifyToken from "../models/spotifyTokenModel.js";
@@ -94,5 +95,22 @@ export async function spotifyCallback(req, res) {
     return res.redirect(
       `${process.env.FRONTEND_URL}/createplaylist?spotify=error`
     );
+  }
+}
+
+
+export async function getSpotifyAccessToken(req, res) {
+  try {
+    const accessToken = await getValidSpotifyAccessToken(
+      req.user.id
+    );
+
+    return res.json({ accessToken });
+  } catch (error) {
+    console.error("Erreur token Spotify :", error.message);
+
+    return res.status(401).json({
+      error: "Connexion Spotify nécessaire",
+    });
   }
 }
