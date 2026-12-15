@@ -1,4 +1,5 @@
 import express from "express";
+import helmet from "helmet";
 import cors from "cors";
 import cookieParser from 'cookie-parser';
 import musicRoute from "../routes/musicRoute.js";
@@ -10,6 +11,10 @@ import { authRouter } from '../routes/authRoute.js';
 import { errorsManagement } from '../middlewares/errors.js';
 import inviteRoute from "../routes/inviteRoute.js";
 export const app = express();
+app.use(helmet());
+
+app.use(express.json());
+app.use(cookieParser());
 
 // Parse incoming JSON request bodies.
 app.use(express.json());
