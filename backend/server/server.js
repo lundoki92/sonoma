@@ -1,6 +1,13 @@
 import { app } from './index.js';
 
-const required = ['JWT_SECRET', 'SPOTIFY_CLIENT_ID', 'SPOTIFY_CLIENT_SECRET', 'FRONTEND_URL'];
+const required = [
+  'JWT_SECRET',
+  'SPOTIFY_CLIENT_ID',
+  'SPOTIFY_CLIENT_SECRET',
+  'FRONTEND_URL',
+  'BACKEND_URL',
+  'SPOTIFY_TOKEN_ENCRYPTION_KEY'
+];
 const missing = required.filter(k => !process.env[k]);
 
 if (missing.length > 0) {
