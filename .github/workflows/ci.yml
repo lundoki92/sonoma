@@ -65,6 +65,8 @@ jobs:
       DB_DATABASE:  ${{ secrets.DB_DATABASE }}
       JWT_SECRET: ${{ secrets.JWT_SECRET }}
       SPOTIFY_TOKEN_ENCRYPTION_KEY: ${{ secrets.SPOTIFY_TOKEN_ENCRYPTION_KEY }}
+      BACKEND_URL: ${{ secrets.BACKEND_URL }}
+      FRONTEND_URL: ${{ secrets.FRONTEND_URL }}
       PORT: 3000
 
     steps:
