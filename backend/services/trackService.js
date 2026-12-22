@@ -3,6 +3,7 @@ import {
   getHostTracksByPlaylistModel,
   addTrackToPlaylistModel,
   submitProposedTracksToVotingModel,
+  deleteTrackFromPlaylistModel,
 } from "../models/trackModel.js";
 
 // Retrieve all tracks from a playlist after checking that it exists.
@@ -62,4 +63,36 @@ export async function submitProposedTracksToVotingService(playlistId, hostId) {
   }
 
   return submitProposedTracksToVotingModel(playlistId, null);
+}
+
+// Delete a track from a playlist owned by the host.
+export async function deleteTrackFromPlaylistService(
+  playlistId,
+  trackId,
+  hostId
+) {
+  // Check that the playlist belongs to the host.
+  const playlist = await getPlaylistStatusForHostModel(
+    playlistId,
+    hostId
+  );
+
+  if (!playlist) {
+    const error = new Error("Playlist not found");
+    error.statusCode = 404;
+    throw error;
+  }
+
+  const deletedTrack = await deleteTrackFromPlaylistModel(
+    playlistId,
+    trackId
+  );
+
+  if (!deletedTrack) {
+    const error = new Error("Track not found in this playlist");
+    error.statusCode = 404;
+    throw error;
+  }
+
+  return deletedTrack;
 }
