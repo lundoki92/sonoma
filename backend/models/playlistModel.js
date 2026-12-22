@@ -46,3 +46,15 @@ export async function getPlaylistByInviteCodeModel(code) {
   );
   return result.rows[0] ?? null;
 }
+
+//Delete a playlist only if it belongs to the given host
+export async function deletePlaylistModel(id, hostId){
+  const result = await pool.query(
+    `DELETE FROM playlists
+     WHERE id = $1 and host_id = $2
+     RETURNING *`,
+     [id, hostId]
+  );
+
+  return result.rows[0] ?? null;
+}
