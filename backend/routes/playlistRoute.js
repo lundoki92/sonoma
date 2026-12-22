@@ -3,6 +3,7 @@ import {
   createPlaylistController,
   getPlaylistByIdController,
   getMyPlaylistsController,
+  deletePlaylistController,
 } from "../controllers/playlistController.js";
 import { auth } from '../middlewares/auth.js'
 
@@ -16,10 +17,9 @@ routePlaylist.post("/", auth, createPlaylistController);
 routePlaylist.get("/", auth, getMyPlaylistsController);
 // Retrieve a playlist by its ID.
 routePlaylist.get("/:id", auth, getPlaylistByIdController);
+// Delete a playlist and all its associated data.
+routePlaylist.delete("/:id", auth, deletePlaylistController);
 
-// Invité (pas d'auth, accès via le code)
-// routePlaylist.get("/invite/:code", getPlaylistByInviteController);
-// routePlaylist.get("/invite/:code/tracks", getInviteTracksController);
-// routePlaylist.post("/invite/:code/tracks", addInviteTrackController);
+
 
 export default routePlaylist;
