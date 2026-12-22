@@ -136,6 +136,7 @@ export async function deleteTrackFromPlaylistModel(playlistId, trackId) {
   const result = await pool.query(
     `DELETE FROM tracks
      WHERE id = $1 AND playlist_id = $2
+     AND status = 'proposed'
      RETURNING *`,
     [trackId, playlistId]
   );
@@ -154,6 +155,7 @@ export async function deleteGuestTrackFromPlaylistModel(
      WHERE id = $1
        AND playlist_id = $2
        AND guest_id = $3
+       AND status = 'proposed'
      RETURNING *`,
     [trackId, playlistId, guestId]
   );
