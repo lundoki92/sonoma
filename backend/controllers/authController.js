@@ -68,6 +68,7 @@ export async function login(req, res) {
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
     maxAge: TIME_MS_COOKIES,
+    path: "/",
   });
   res.json({ user });
 }
@@ -77,6 +78,7 @@ export async function logout(req, res) {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
+    path: "/",
   });
   res.status(204).end();
 }

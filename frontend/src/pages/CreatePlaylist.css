@@ -67,6 +67,27 @@
   margin: 0 0 var(--field-gap);
 }
 
+.spotify-connect-button {
+  width: 100%;
+  padding: 14px;
+  margin-bottom: 16px;
+
+  background-color: #1DB954;
+  color: white;
+
+  border: none;
+  border-radius: 8px;
+
+  font-size: 16px;
+  font-weight: bold;
+
+  cursor: pointer;
+}
+
+.spotify-connect-button:hover {
+  background-color: #1ed760;
+}
+
 /* ---------- RESPONSIVE ---------- */
 
 @media (max-width: 480px) {

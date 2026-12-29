@@ -153,6 +153,7 @@ describe("authController", () => {
           sameSite: "lax",
           secure: false,
           maxAge: 2 * 60 * 60 * 1000,
+          path: "/",
         }
       );
 
@@ -172,6 +173,7 @@ describe("authController", () => {
           httpOnly: true,
           sameSite: "lax",
           secure: false,
+          path: "/",
         }
       );
 
