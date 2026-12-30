@@ -162,7 +162,7 @@ describe("inviteRoute", () => {
       (route) => !protectedPaths.includes(route.path),
     );
 
-    expect(protectedRoutes).toHaveLength(6);
+    expect(protectedRoutes).toHaveLength(7);
     expect(publicRoutes).toHaveLength(2);
 
     protectedRoutes.forEach((route) => {
