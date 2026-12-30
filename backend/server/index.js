@@ -14,8 +14,6 @@ import spotifyRoute from "../routes/spotifyRoute.js";
 export const app = express();
 app.use(helmet());
 
-app.use(express.json());
-app.use(cookieParser());
 
 // Parse incoming JSON request bodies.
 app.use(express.json());
