@@ -7,6 +7,7 @@ const createGuestModel = jest.fn();
 const getGuestTracksByPlaylistModel = jest.fn();
 const addTrackToPlaylistModel = jest.fn();
 const submitProposedTracksToVotingModel = jest.fn();
+const deleteGuestTrackFromPlaylistModel = jest.fn();
 
 jest.unstable_mockModule("../models/playlistModel.js", () => ({
   getPlaylistByInviteCodeModel,
@@ -20,6 +21,7 @@ jest.unstable_mockModule("../models/trackModel.js", () => ({
   getGuestTracksByPlaylistModel,
   addTrackToPlaylistModel,
   submitProposedTracksToVotingModel,
+  deleteGuestTrackFromPlaylistModel,
 }));
 
 // Import du service après les mocks
@@ -29,6 +31,7 @@ const {
   addInviteTrackService,
   joinPlaylistService,
   submitInviteTracksToVotingService,
+  deleteInviteTrackService,
 } = await import("../services/inviteService.js");
 
 beforeEach(() => {
@@ -272,4 +275,75 @@ describe("joinPlaylistService", () => {
 
     expect(createGuestModel).not.toHaveBeenCalled();
   });
+
+  // DELETE INVITE TRACK
+describe("deleteInviteTrackService", () => {
+  test("should delete a track belonging to the guest", async () => {
+    const guestId = 5;
+    const deletedTrack = {
+      id: 10,
+      title: "Song 1",
+      status: "proposed",
+      guest_id: guestId,
+    };
+
+    getPlaylistByInviteCodeModel.mockResolvedValue({
+      id: 1,
+      status: "preparing",
+    });
+
+    deleteGuestTrackFromPlaylistModel.mockResolvedValue(deletedTrack);
+
+    const result = await deleteInviteTrackService(
+      "invite123",
+      10,
+      guestId
+    );
+
+    expect(getPlaylistByInviteCodeModel).toHaveBeenCalledWith("invite123");
+
+    expect(deleteGuestTrackFromPlaylistModel).toHaveBeenCalledWith(
+      1,
+      10,
+      guestId
+    );
+
+    expect(result).toEqual(deletedTrack);
+  });
+
+  test("should throw a 404 error when the playlist does not exist", async () => {
+    getPlaylistByInviteCodeModel.mockResolvedValue(null);
+
+    await expect(
+      deleteInviteTrackService("invalidCode", 10, 5)
+    ).rejects.toMatchObject({
+      message: "Playlist not found",
+      statusCode: 404,
+    });
+
+    expect(deleteGuestTrackFromPlaylistModel).not.toHaveBeenCalled();
+  });
+
+  test("should throw a 404 error when the track does not belong to the guest or is already submitted", async () => {
+    getPlaylistByInviteCodeModel.mockResolvedValue({
+      id: 1,
+      status: "preparing",
+    });
+
+    deleteGuestTrackFromPlaylistModel.mockResolvedValue(null);
+
+    await expect(
+      deleteInviteTrackService("invite123", 10, 5)
+    ).rejects.toMatchObject({
+      message: "Track not found in your playlist",
+      statusCode: 404,
+    });
+
+    expect(deleteGuestTrackFromPlaylistModel).toHaveBeenCalledWith(
+      1,
+      10,
+      5
+    );
+  });
+});
 });
