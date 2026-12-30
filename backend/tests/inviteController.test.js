@@ -7,6 +7,7 @@ const getInviteTracksMock = jest.fn();
 const addInviteTrackMock = jest.fn();
 const joinPlaylistMock = jest.fn();
 const submitInviteTracksMock = jest.fn();
+const deleteInviteTrackMock = jest.fn();
 
 jest.unstable_mockModule("../services/inviteService.js", () => ({
   getInvitePlaylistService: getInvitePlaylistMock,
@@ -14,6 +15,7 @@ jest.unstable_mockModule("../services/inviteService.js", () => ({
   addInviteTrackService: addInviteTrackMock,
   joinPlaylistService: joinPlaylistMock,
   submitInviteTracksToVotingService: submitInviteTracksMock,
+  deleteInviteTrackService: deleteInviteTrackMock,
 }));
 
 const {
@@ -22,6 +24,7 @@ const {
   addInviteTrackController,
   joinPlaylistController,
   submitInviteTracksToVotingController,
+  deleteInviteTrackController,
 } = await import("../controllers/inviteController.js");
 
 const VALID_CODE = "123e4567-e89b-12d3-a456-426614174000";
@@ -36,9 +39,10 @@ describe("inviteController", () => {
     addInviteTrackMock.mockReset();
     joinPlaylistMock.mockReset();
     submitInviteTracksMock.mockReset();
+    deleteInviteTrackMock.mockReset();
 
     req = {
-      params: { code: VALID_CODE },
+      params: { code: VALID_CODE,trackId: "10", },
       body: {},
       guest: { id: 42 },
     };
@@ -424,4 +428,63 @@ describe("inviteController", () => {
       expect(res.json).toHaveBeenCalledWith(guest);
     });
   });
+
+  // ---------- DELETE INVITE TRACK ----------
+
+describe("deleteInviteTrackController", () => {
+  test("should return 400 if the invite code is invalid", async () => {
+    req.params.code = "invalid-code";
+
+    await deleteInviteTrackController(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(deleteInviteTrackMock).not.toHaveBeenCalled();
+  });
+
+  test("should return 400 if the track ID is invalid", async () => {
+    req.params.trackId = "abc";
+
+    await deleteInviteTrackController(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(deleteInviteTrackMock).not.toHaveBeenCalled();
+  });
+
+  test("should delete a track belonging to the guest", async () => {
+    const track = {
+      id: 10,
+      title: "Song One",
+    };
+
+    deleteInviteTrackMock.mockResolvedValue(track);
+
+    await deleteInviteTrackController(req, res);
+
+    expect(deleteInviteTrackMock).toHaveBeenCalledWith(
+      VALID_CODE,
+      "10",
+      42
+    );
+
+    expect(res.status).toHaveBeenCalledWith(200);
+    expect(res.json).toHaveBeenCalledWith({
+      message: "Track deleted successfully",
+      track,
+    });
+  });
+
+  test("should return 404 if the track cannot be deleted", async () => {
+    deleteInviteTrackMock.mockRejectedValue({
+      statusCode: 404,
+      message: "Track not found in your playlist",
+    });
+
+    await deleteInviteTrackController(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(404);
+    expect(res.json).toHaveBeenCalledWith({
+      error: "Track not found in your playlist",
+    });
+  });
+});
 });
