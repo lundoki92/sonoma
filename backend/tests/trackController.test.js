@@ -5,17 +5,20 @@ import { jest } from "@jest/globals";
 const getTracksMock = jest.fn();
 const addTrackMock = jest.fn();
 const submitTracksMock = jest.fn();
+const deleteTrackMock = jest.fn();
 
 jest.unstable_mockModule("../services/trackService.js", () => ({
   getTracksByPlaylistService: getTracksMock,
   addTrackToPlaylistService: addTrackMock,
   submitProposedTracksToVotingService: submitTracksMock,
+  deleteTrackFromPlaylistService: deleteTrackMock,
 }));
 
 const {
   getTracksByPlaylistController,
   addTrackToPlaylistController,
   submitTracksToVotingController,
+  deleteTrackFromPlaylistController,
 } = await import("../controllers/trackController.js");
 
 describe("trackController", () => {
@@ -26,10 +29,12 @@ describe("trackController", () => {
     getTracksMock.mockReset();
     addTrackMock.mockReset();
     submitTracksMock.mockReset();
+    deleteTrackMock.mockReset();
 
     req = {
       params: {
         playlistId: "1",
+        trackId: "10",
       },
       user: {
         id: 42,
@@ -340,4 +345,85 @@ describe("trackController", () => {
       expect(console.error).toHaveBeenCalled();
     });
   });
+
+  // ---------- DELETE TRACK FROM PLAYLIST ----------
+
+describe("deleteTrackFromPlaylistController", () => {
+  test("should return 400 if the playlist ID is invalid", async () => {
+    req.params.playlistId = "abc";
+
+    await deleteTrackFromPlaylistController(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(res.json).toHaveBeenCalledWith({
+      error: "Invalid playlist or track ID",
+    });
+
+    expect(deleteTrackMock).not.toHaveBeenCalled();
+  });
+
+  test("should return 400 if the track ID is invalid", async () => {
+    req.params.trackId = "abc";
+
+    await deleteTrackFromPlaylistController(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(res.json).toHaveBeenCalledWith({
+      error: "Invalid playlist or track ID",
+    });
+
+    expect(deleteTrackMock).not.toHaveBeenCalled();
+  });
+
+  test("should delete a track from the host playlist", async () => {
+    const track = {
+      id: 10,
+      title: "Song One",
+    };
+
+    deleteTrackMock.mockResolvedValue(track);
+
+    await deleteTrackFromPlaylistController(req, res);
+
+    expect(deleteTrackMock).toHaveBeenCalledWith("1", "10", 42);
+
+    expect(res.status).toHaveBeenCalledWith(200);
+    expect(res.json).toHaveBeenCalledWith({
+      message: "Track deleted successfully",
+      track,
+    });
+  });
+
+  test("should return 404 if the playlist or track is not found", async () => {
+    deleteTrackMock.mockRejectedValue({
+      statusCode: 404,
+      message: "Track not found in this playlist",
+    });
+
+    await deleteTrackFromPlaylistController(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(404);
+    expect(res.json).toHaveBeenCalledWith({
+      error: "Track not found in this playlist",
+    });
+  });
+
+  test("should return 500 if an unexpected error occurs", async () => {
+    const error = new Error("Database error");
+
+    deleteTrackMock.mockRejectedValue(error);
+
+    await deleteTrackFromPlaylistController(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(500);
+    expect(res.json).toHaveBeenCalledWith({
+      error: "Failed to delete track",
+    });
+
+    expect(console.error).toHaveBeenCalledWith(
+      "Error deleting track:",
+      error
+    );
+  });
+});
 });
