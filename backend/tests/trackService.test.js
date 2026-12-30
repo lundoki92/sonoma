@@ -6,12 +6,14 @@ const getPlaylistStatusForHostModel = jest.fn();
 const getHostTracksByPlaylistModel = jest.fn();
 const addTrackToPlaylistModel = jest.fn();
 const submitProposedTracksToVotingModel = jest.fn();
+const deleteTrackFromPlaylistModel = jest.fn();
 
 jest.unstable_mockModule("../models/trackModel.js", () => ({
   getPlaylistStatusForHostModel,
   getHostTracksByPlaylistModel,
   addTrackToPlaylistModel,
   submitProposedTracksToVotingModel,
+  deleteTrackFromPlaylistModel,
 }));
 
 // Import du service après les mocks
@@ -19,6 +21,7 @@ const {
   getTracksByPlaylistService,
   addTrackToPlaylistService,
   submitProposedTracksToVotingService,
+  deleteTrackFromPlaylistService,
 } = await import("../services/trackService.js");
 
 beforeEach(() => {
@@ -178,4 +181,57 @@ describe("submitProposedTracksToVotingService", () => {
 
     expect(submitProposedTracksToVotingModel).not.toHaveBeenCalled();
   });
+
+  // DELETE TRACK FROM PLAYLIST
+describe("deleteTrackFromPlaylistService", () => {
+  test("should delete a track from the host playlist", async () => {
+    const deletedTrack = {
+      id: 10,
+      title: "Song 1",
+      status: "proposed",
+    };
+
+    getPlaylistStatusForHostModel.mockResolvedValue({
+      status: "preparing",
+    });
+
+    deleteTrackFromPlaylistModel.mockResolvedValue(deletedTrack);
+
+    const result = await deleteTrackFromPlaylistService(1, 10, 2);
+
+    expect(getPlaylistStatusForHostModel).toHaveBeenCalledWith(1, 2);
+    expect(deleteTrackFromPlaylistModel).toHaveBeenCalledWith(1, 10);
+    expect(result).toEqual(deletedTrack);
+  });
+
+  test("should throw a 404 error when the playlist does not exist or does not belong to the host", async () => {
+    getPlaylistStatusForHostModel.mockResolvedValue(null);
+
+    await expect(
+      deleteTrackFromPlaylistService(1, 10, 2)
+    ).rejects.toMatchObject({
+      message: "Playlist not found",
+      statusCode: 404,
+    });
+
+    expect(deleteTrackFromPlaylistModel).not.toHaveBeenCalled();
+  });
+
+  test("should throw a 404 error when the track does not exist or is already submitted", async () => {
+    getPlaylistStatusForHostModel.mockResolvedValue({
+      status: "preparing",
+    });
+
+    deleteTrackFromPlaylistModel.mockResolvedValue(null);
+
+    await expect(
+      deleteTrackFromPlaylistService(1, 10, 2)
+    ).rejects.toMatchObject({
+      message: "Track not found in this playlist",
+      statusCode: 404,
+    });
+
+    expect(deleteTrackFromPlaylistModel).toHaveBeenCalledWith(1, 10);
+  });
+});
 });
