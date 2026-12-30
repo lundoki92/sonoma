@@ -9,6 +9,7 @@ const searchSpotifyTracksMock = jest.fn();
 const submitInviteTracksToVotingMock = jest.fn();
 const getGuestVotingTracksMock = jest.fn();
 const toggleGuestVoteMock = jest.fn();
+const deleteInviteTrackMock = jest.fn();
 
 // Mock du middleware
 const guestAuthMock = jest.fn();
@@ -19,6 +20,7 @@ jest.unstable_mockModule("../controllers/inviteController.js", () => ({
   addInviteTrackController: addInviteTrackMock,
   joinPlaylistController: joinPlaylistMock,
   submitInviteTracksToVotingController: submitInviteTracksToVotingMock,
+  deleteInviteTrackController: deleteInviteTrackMock,
 }));
 
 jest.unstable_mockModule("../controllers/musicController.js", () => ({
@@ -149,6 +151,7 @@ describe("inviteRoute", () => {
       "/:code/tracks/submit",
       "/:code/voting-tracks",
       "/:code/tracks/:trackId/vote",
+      "/:code/tracks/:trackId",
     ];
 
     const protectedRoutes = routes.filter(
@@ -170,4 +173,20 @@ describe("inviteRoute", () => {
       expect(route.handlers).not.toContain(guestAuthMock);
     });
   });
+
+  test("DELETE /:code/tracks/:trackId utilise guestAuth avant deleteInviteTrackController", () => {
+  const route = routes.find(
+    (r) =>
+      r.path === "/:code/tracks/:trackId" &&
+      r.methods.delete
+  );
+
+  expect(route).toBeDefined();
+  expect(route.methods.delete).toBe(true);
+  expect(route.handlers).toEqual([
+    guestAuthMock,
+    deleteInviteTrackMock,
+  ]);
+});
+
 });
