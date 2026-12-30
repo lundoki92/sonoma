@@ -3,6 +3,7 @@ import {
   createPlaylistModel,
   getPlaylistsByHostIdModel,
   getPlaylistByIdAndHostModel,
+  deletePlaylistModel,
 } from "../models/playlistModel.js";
 
 // Create a playlist using the data prepared by the controller.
@@ -22,4 +23,9 @@ export async function getPlaylistsByHostService(hostId) {
 // A single playlist, only if it belongs to the host.
 export async function getPlaylistByIdService(id, hostId) {
   return getPlaylistByIdAndHostModel(id, hostId);
+}
+
+// delete playlist only if it belongs to the host
+export async function deletePlaylistService(id, hostId){
+  return deletePlaylistModel(id, hostId); 
 }

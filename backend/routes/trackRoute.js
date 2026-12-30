@@ -3,6 +3,7 @@ import {
   getTracksByPlaylistController,
   addTrackToPlaylistController,
   submitTracksToVotingController,
+  deleteTrackFromPlaylistController,
 } from "../controllers/trackController.js";
 import { auth } from "../middlewares/auth.js";
 
@@ -18,5 +19,9 @@ trackRoute.post("/:playlistId/tracks", auth, addTrackToPlaylistController);
 
 // Submit all proposed tracks belonging to the host to voting.
 trackRoute.post("/:playlistId/tracks/submit", auth, submitTracksToVotingController);
+
+
+//delete tracks from a playlist host
+trackRoute.delete("/:playlistId/tracks/:trackId", auth, deleteTrackFromPlaylistController);
 
 export default trackRoute;

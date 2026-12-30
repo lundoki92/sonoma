@@ -2,6 +2,7 @@ import {
   createPlaylistService,
   getPlaylistByIdService,
   getPlaylistsByHostService,
+  deletePlaylistService
 } from "../services/playlistService.js";
 
 // Handle the creation of a new playlist.
@@ -89,5 +90,39 @@ export async function getMyPlaylistsController(req, res) {
   } catch (error) {
     console.error("Error fetching playlists:", error);
     return res.status(500).json({ error: "Failed to fetch playlists" });
+  }
+}
+
+// Handle the deletion of a playlist.
+export async function deletePlaylistController(req, res) {
+  try {
+    const { id } = req.params;
+
+    if (!/^\d+$/.test(id)) {
+      return res.status(400).json({
+        error: "Invalid playlist ID",
+      });
+    }
+
+    const deletedPlaylist = await deletePlaylistService(
+      id,
+      req.user.id
+    );
+
+    if (!deletedPlaylist) {
+      return res.status(404).json({
+        error: "Playlist not found",
+      });
+    }
+
+    return res.status(200).json({
+      message: "Playlist and associated tracks deleted successfully",
+    });
+  } catch (error) {
+    console.error("Error deleting playlist:", error);
+
+    return res.status(500).json({
+      error: "Failed to delete playlist",
+    });
   }
 }

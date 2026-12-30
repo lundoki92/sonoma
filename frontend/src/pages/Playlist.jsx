@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import { useParams } from "react-router";
 import SearchMusic from "../components/SearchMusic";
@@ -120,6 +119,42 @@ function PlaylistPage() {
     } catch (err) {
       setError(err.message);
       throw err;
+    }
+  }
+
+  // Delete a track from the playlist
+  async function handleDeleteTrack(trackId) {
+    const confirmed = window.confirm(
+      "Veux-tu vraiment supprimer ce morceau ?"
+    );
+
+    if (!confirmed) return;
+
+    try {
+      setError("");
+
+      const response = await fetch(
+        `/api/playlists/${id}/tracks/${trackId}`,
+        {
+          method: "DELETE",
+          credentials: "include",
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          data.error || "Impossible de supprimer le morceau"
+        );
+      }
+
+      // Remove the deleted track from the displayed list
+      setTracks((previousTracks) =>
+        previousTracks.filter((track) => track.id !== trackId)
+      );
+    } catch (err) {
+      setError(err.message);
     }
   }
 
@@ -255,7 +290,7 @@ function PlaylistPage() {
           <SearchMusic onAddTrack={handleAddTrack} tracks={tracks} />
         </section>
 
-        {/* Display errors when adding tracks */}
+        {/* Display errors when adding or deleting tracks */}
         {error && (
           <p className="app-error" role="alert">
             {error}
@@ -292,6 +327,19 @@ function PlaylistPage() {
                     <strong>{track.title}</strong>
                     <span>{track.artist}</span>
                   </div>
+
+                  {/* Delete track button */}
+                  {track.status === "proposed" && (
+                    <button
+                      type="button"
+                      className="delete-track-btn"
+                      onClick={() => handleDeleteTrack(track.id)}
+                      aria-label={`Supprimer ${track.title}`}
+                      title="Supprimer ce morceau"
+                    >
+                      🗑️
+                    </button>
+                  )}
                 </li>
               ))}
             </ul>

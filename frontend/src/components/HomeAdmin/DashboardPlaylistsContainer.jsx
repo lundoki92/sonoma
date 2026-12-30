@@ -1,8 +1,7 @@
 import "./DashboardPlaylistsContainer.css";
-import { Link } from "react-router";
 import DashboardPlaylistsCard from "./DashboardPlaylistsCard";
 
-export default function DashboardPlaylistsContainer({ playlists = [] }) {
+export default function DashboardPlaylistsContainer({ playlists = [], onDeletePlaylist, }) {
   return (
     <section className="dashboard-playlists-container">
       <div className="dashboard-playlists-header">
@@ -19,9 +18,11 @@ export default function DashboardPlaylistsContainer({ playlists = [] }) {
           </p>
         ) : (
           playlists.map((playlist) => (
-            <Link key={playlist.id} to={`/playlist/${playlist.id}`}>
-              <DashboardPlaylistsCard playlist={playlist} />
-            </Link>
+            <DashboardPlaylistsCard
+              key={playlist.id}
+              playlist={playlist}
+              onDelete={onDeletePlaylist}
+            />
           ))
         )}
       </div>

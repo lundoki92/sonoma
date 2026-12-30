@@ -7,6 +7,7 @@ import {
   addInviteTrackController,
   joinPlaylistController,
   submitInviteTracksToVotingController,
+  deleteInviteTrackController,
 } from "../controllers/inviteController.js";
 import { searchSpotifyTracksController } from "../controllers/musicController.js";
 
@@ -45,6 +46,11 @@ inviteRoute.post(
   "/:code/tracks/:trackId/vote",
   guestAuth,
   voteController.toggleGuestVote,
+);
+
+
+//delete tracks from playlist 
+inviteRoute.delete("/:code/tracks/:trackId", guestAuth,deleteInviteTrackController
 );
 
 export default inviteRoute;

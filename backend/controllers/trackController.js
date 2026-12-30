@@ -2,6 +2,7 @@ import {
   getTracksByPlaylistService,
   addTrackToPlaylistService,
   submitProposedTracksToVotingService,
+  deleteTrackFromPlaylistService,
 } from "../services/trackService.js";
 
 // Handle the retrieval of tracks belonging to a playlist.
@@ -137,6 +138,42 @@ export async function submitTracksToVotingController(req, res) {
 
     return res.status(500).json({
       error: "Failed to submit tracks to voting",
+    });
+  }
+}
+
+// Handle the deletion of a track from a playlist.
+export async function deleteTrackFromPlaylistController(req, res) {
+  try {
+    const { playlistId, trackId } = req.params;
+
+    if (!/^\d+$/.test(playlistId) || !/^\d+$/.test(trackId)) {
+      return res.status(400).json({
+        error: "Invalid playlist or track ID",
+      });
+    }
+
+    const deletedTrack = await deleteTrackFromPlaylistService(
+      playlistId,
+      trackId,
+      req.user.id
+    );
+
+    return res.status(200).json({
+      message: "Track deleted successfully",
+      track: deletedTrack,
+    });
+  } catch (error) {
+    if (error.statusCode) {
+      return res.status(error.statusCode).json({
+        error: error.message,
+      });
+    }
+
+    console.error("Error deleting track:", error);
+
+    return res.status(500).json({
+      error: "Failed to delete track",
     });
   }
 }

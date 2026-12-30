@@ -5,6 +5,7 @@ import { jest } from "@jest/globals";
 const getTracksByPlaylistMock = jest.fn();
 const addTrackToPlaylistMock = jest.fn();
 const submitTracksToVotingMock = jest.fn();
+const deleteTrackFromPlaylistMock = jest.fn();
 
 // Mock du middleware auth
 const authMock = jest.fn();
@@ -13,6 +14,7 @@ jest.unstable_mockModule("../controllers/trackController.js", () => ({
   getTracksByPlaylistController: getTracksByPlaylistMock,
   addTrackToPlaylistController: addTrackToPlaylistMock,
   submitTracksToVotingController: submitTracksToVotingMock,
+  deleteTrackFromPlaylistController: deleteTrackFromPlaylistMock,
 }));
 
 jest.unstable_mockModule("../middlewares/auth.js", () => ({
@@ -69,7 +71,7 @@ describe("trackRoute", () => {
   });
 
   test("toutes les routes sont protégées par auth", () => {
-    expect(routes).toHaveLength(3);
+    expect(routes).toHaveLength(4);
 
     routes.forEach((route) => {
       expect(route.handlers[0]).toBe(authMock);
@@ -81,4 +83,18 @@ describe("trackRoute", () => {
       expect(route.handlers).toHaveLength(2);
     });
   });
+
+  test("DELETE /:playlistId/tracks/:trackId utilise auth avant deleteTrackFromPlaylistController", () => {
+  const route = routes.find(
+    (r) =>
+      r.path === "/:playlistId/tracks/:trackId" &&
+      r.methods.delete
+  );
+
+  expect(route).toBeDefined();
+  expect(route.handlers).toEqual([
+    authMock,
+    deleteTrackFromPlaylistMock,
+  ]);
+});
 });

@@ -5,6 +5,7 @@ import {
   addInviteTrackService,
   joinPlaylistService,
   submitInviteTracksToVotingService,
+  deleteInviteTrackService,
 } from "../services/inviteService.js";
 
 const UUID_REGEX =
@@ -176,5 +177,30 @@ export async function joinPlaylistController(req, res) {
     return res.status(201).json(guest);
   } catch (error) {
     return handleError(error, res, "Failed to join playlist");
+  }
+}
+
+export async function deleteInviteTrackController(req, res) {
+  try {
+    const { code, trackId } = req.params;
+
+    if (!UUID_REGEX.test(code) || !/^\d+$/.test(trackId)) {
+      return res.status(400).json({
+        error: "Invalid invite code or track ID",
+      });
+    }
+
+    const deletedTrack = await deleteInviteTrackService(
+      code,
+      trackId,
+      req.guest.id
+    );
+
+    return res.status(200).json({
+      message: "Track deleted successfully",
+      track: deletedTrack,
+    });
+  } catch (error) {
+    return handleError(error, res, "Failed to delete track");
   }
 }

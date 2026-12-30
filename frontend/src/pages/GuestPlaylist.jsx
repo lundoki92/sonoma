@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import { useParams } from "react-router";
 import SearchMusic from "../components/SearchMusic";
@@ -75,6 +74,7 @@ function GuestPlaylistPage() {
       });
 
       const data = await response.json();
+
       if (!response.ok) {
         throw new Error(data.error || "Impossible d'ajouter le morceau");
       }
@@ -83,6 +83,38 @@ function GuestPlaylistPage() {
     } catch (err) {
       setError(err.message);
       throw err;
+    }
+  }
+
+  // Supprimer un morceau proposé par l'invité.
+  async function handleDeleteTrack(trackId) {
+    const confirmed = window.confirm(
+      "Veux-tu vraiment supprimer ce morceau ?"
+    );
+
+    if (!confirmed) return;
+
+    try {
+      setError("");
+
+      const response = await fetch(
+        `/api/invite/${code}/tracks/${trackId}`,
+        {
+          method: "DELETE",
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || "Impossible de supprimer le morceau");
+      }
+
+      setTracks((previous) =>
+        previous.filter((track) => track.id !== trackId)
+      );
+    } catch (err) {
+      setError(err.message);
     }
   }
 
@@ -208,7 +240,11 @@ function GuestPlaylistPage() {
               {tracks.map((track) => (
                 <li className="track-item" key={track.id}>
                   {track.image_url ? (
-                    <img className="track-cover" src={track.image_url} alt="" />
+                    <img
+                      className="track-cover"
+                      src={track.image_url}
+                      alt=""
+                    />
                   ) : (
                     <span
                       className="track-cover track-cover--empty"
@@ -222,6 +258,18 @@ function GuestPlaylistPage() {
                     <strong>{track.title}</strong>
                     <span>{track.artist}</span>
                   </div>
+
+                  {track.status === "proposed" && (
+                    <button
+                      type="button"
+                      className="delete-track-btn"
+                      onClick={() => handleDeleteTrack(track.id)}
+                      aria-label={`Supprimer ${track.title}`}
+                      title="Supprimer ce morceau"
+                    >
+                      🗑️
+                    </button>
+                  )}
                 </li>
               ))}
             </ul>

@@ -40,6 +40,12 @@ export default function Home() {
     loadPlaylists();
   }, []);
 
+  function handleDeletePlaylist(deletedId) {
+    setPlaylists((prev) =>
+      prev.filter((playlist) => playlist.id !== deletedId)
+    );
+  }
+
   return (
     <div className="host-dashboard">
       <Header variant="greeting" userPseudo={user?.username} />
@@ -60,7 +66,8 @@ export default function Home() {
       {error && <p role="alert">{error}</p>}
 
       {!loading && !error && (
-        <DashboardPlaylistsContainer playlists={playlists} />
+        <DashboardPlaylistsContainer playlists={playlists} 
+        onDeletePlaylist={handleDeletePlaylist}/>
       )}
     </div>
   );

@@ -6,6 +6,7 @@ import {
   getGuestTracksByPlaylistModel,
   addTrackToPlaylistModel,
   submitProposedTracksToVotingModel,
+  deleteGuestTrackFromPlaylistModel,
 } from "../models/trackModel.js";
 
 // Find the playlist behind an invite code, or throw a 404.
@@ -76,4 +77,24 @@ export async function joinPlaylistService(code, guestName) {
   );
 
   return { guest, guestToken };
+}
+
+
+// Guest deletes only a track they added.
+export async function deleteInviteTrackService(code, trackId, guestId) {
+  const playlist = await findPlaylistOrThrow(code);
+
+  const deletedTrack = await deleteGuestTrackFromPlaylistModel(
+    playlist.id,
+    trackId,
+    guestId
+  );
+
+  if (!deletedTrack) {
+    const error = new Error("Track not found in your playlist");
+    error.statusCode = 404;
+    throw error;
+  }
+
+  return deletedTrack;
 }
